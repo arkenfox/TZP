@@ -335,6 +335,7 @@ async function get_isArchWebGPU(METRIC) {
 
 	// IDK if 32bit builds enable webgpu (when it rolls out)
 	// FF portable does because it's 32/64bit AIO
+
 	let t0 = nowFn()
 	function exit(value) {
 		isArchWebGPU = value
@@ -961,6 +962,10 @@ function get_isGecko(METRIC) {
 const get_isIonJIT = (METRIC) => new Promise(resolve => {
 	let is113 = CanvasRenderingContext2D.prototype.hasOwnProperty('reset')
 	if (!isGecko || !is113) {return resolve()}
+
+	// this seems to be unstable on my android
+		// page load = false (incorrect), then page reload = true (correct)
+		// then close tab, try again we always seem to be true
 
 	let t0 = nowFn()
 	// javascript.options.ion | javascript.options.baselinejit
@@ -2965,7 +2970,6 @@ function countJS(item) {
 			get_isBB('isBB'),
 			get_isFileSystem('isFileSystem'),
 			get_isAutoplay('getAutoplayPolicy'),
-			get_isIonJIT('isIonJIT'),
 		]).then(function(){
 			// 140+ notations: if isBB then block FPP notations & vice versa
 			isFPPFallback = !isBB
@@ -3014,7 +3018,8 @@ function countJS(item) {
 					dom.metricsConsole.classList.add('hidden')
 				}
 				Promise.all([
-					get_isFontDelay() // determine if we need to delay BB for font.vis and async font fallback
+					get_isFontDelay(), // determine if we need to delay BB for font.vis and async font fallback
+					get_isIonJIT('isIonJIT'),
 				]).then(function(){
 					outputSection('load')
 				})
