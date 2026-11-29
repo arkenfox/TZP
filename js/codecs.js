@@ -425,7 +425,7 @@ const get_eme = (METRIC) => new Promise(resolve => {
 			// only these prompts should cause a timeout | it also means widevine+prompt is not super stable
 		// note: mediaCapabilities.decodingInfo also causes the permission prompt if present and blocks the promise
 		// note: BB is going to block prompts
-		if (isGecko && !isBB && !isDesktop) {
+		if (isGecko && !isBB && !isDesktop || isSkipWidevine) {
 			if ('widevine' == key) {
 				notation = ''
 				return resolve('skip')
