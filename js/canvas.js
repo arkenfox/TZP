@@ -297,7 +297,7 @@ function check_png_info(dataURL) {
 	}
 }
 
-const get_canvas_copyto = (sizeW, sizeH) => new Promise(resolve => {
+const get_canvas_copyto = (sizeW, sizeH, pixelcount) => new Promise(resolve => {
 	// FF130+
 		// https://developer.mozilla.org/en-US/docs/Web/API/VideoFrame/VideoFrame
 		// https://developer.mozilla.org/en-US/docs/Web/API/VideoFrame/copyTo
@@ -429,7 +429,6 @@ const get_canvas_copyto = (sizeW, sizeH) => new Promise(resolve => {
 	}
 
 	let oData = {'copyTo': {}, 'copyTo_solid': {}}, oErrors = {}, oRaw = {}
-	let pixelcount = oCanvasInfo.pixelcount
 	Promise.all([
 		known.createHashes(window, 0),
 		known.createHashes(window, 1),
@@ -1067,10 +1066,10 @@ const get_canvas_to = (sizeW, sizeH) => new Promise(resolve => {
 		let oIDAT = {
 			// these only cover FF153+ but this protection started before then
 			'nonsolid': [
-				'668fd61f',	// from 'e328ec8e'
+				'513794f5', // from 'e328ec8e'
 			],
 			'solid': [
-				'b350ce6e', // from '9d0b9932'
+				'f1ffbc53', // from '9d0b9932'
 			]
 		}
 
@@ -1112,18 +1111,31 @@ const get_canvas_to = (sizeW, sizeH) => new Promise(resolve => {
 				// only set notationExtra if tampered with
 				if (isPersistent) {
 					oRaw[k] = oData[k][0]
+					// get IDAT data/hash
+					let IDAThash
+					try {
+						// there can be more than one IDAT chunk
+						let tmpIDAT = {}
+						let src = oInfo[hash].chunks
+						for (let i = 0; i < src.length; i++) {
+							if ('IDAT' == src[i].name) {tmpIDAT[i] = src[i]}
+						}
+						//console.log(tmpIDAT)
+						IDAThash = mini(tmpIDAT)
+					} catch(e) {
+						IDAThash = zErr
+					}
+					// always display IDAT hash
+					notationExtra += s99 +' ['+ IDAThash +']'+ sc
+
 					if (isBraveSmart || isChunk || isGecko && !oKnown[k].includes(hash)) {
 						if (isBraveSmart) {log_debug(9, 'canvas_'+ k +'_ignored', hash)}
 						data = 'protected | persistent'+ (isChunk ? ' | deBG' : '')
 						notationExtra = '[persistent'+ (isChunk ? ' | deBG' : '') +']'
+						// FPP happens on top of extension tampering, so we need to check
+						// the underlying IDAT data is a known value
+						let lookup = k.includes('solid') ? 'solid' : 'nonsolid'
 						if (isChunk) {
-							// display the IDAT data hash
-							let IDAThash = mini(oInfo[hash].chunks[1].data)
-							let IDATStr = ' ['+ IDAThash +']'
-							notationExtra += s99 + IDATStr + sc
-							// FPP happens on top of extension tampering, so we need to check
-							// the underlying IDAT data is a known value
-							let lookup = k.includes('solid') ? 'solid' : 'nonsolid'
 							if (isGecko && !isProxy && oIDAT[lookup].includes(IDAThash)) {
 								notation = fpp_green // underlying data not changed, has chunks, !isProxy
 								data += ' | FPP'
@@ -1158,7 +1170,7 @@ const outputCanvas = () => new Promise(resolve => {
 	// clear
 	oCanvasInfo = {}
 	// ensure sizes
-	const sizeW = 16, sizeH = 8
+	const sizeW = 16, sizeH = 8, pixelcount = sizeW * sizeH
 	let aCanvas = ['Get','GetSolid','Path','To','ToSolid']
 	aCanvas.forEach(function(k){
 		try {
@@ -1226,7 +1238,7 @@ const outputCanvas = () => new Promise(resolve => {
 			'drawn_solid': tmpSolid,
 			'drawn_solid_hash': mini(tmpSolid),
 			'height': sizeH,
-			'pixelcount': sizeW * sizeH,
+			'pixelcount': pixelcount,
 			'width': sizeW,
 		}
 	}
@@ -1234,7 +1246,7 @@ const outputCanvas = () => new Promise(resolve => {
 	generate()
 	Promise.all([
 		get_canvas_getimage(sizeW, sizeH),
-		get_canvas_copyto(sizeW, sizeH),
+		get_canvas_copyto(sizeW, sizeH, pixelcount),
 		get_canvas_ispoint(sizeW, sizeH),
 		get_canvas_to(sizeW, sizeH),
 	]).then(function(res){
@@ -1254,3 +1266,4 @@ const outputCanvas = () => new Promise(resolve => {
 })
 
 countJS(9)
+
