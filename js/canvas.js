@@ -1125,9 +1125,6 @@ const get_canvas_to = (sizeW, sizeH) => new Promise(resolve => {
 					} catch(e) {
 						IDAThash = zErr
 					}
-					// always display IDAT hash
-					notationExtra += s99 +' ['+ IDAThash +']'+ sc
-
 					if (isBraveSmart || isChunk || isGecko && !oKnown[k].includes(hash)) {
 						if (isBraveSmart) {log_debug(9, 'canvas_'+ k +'_ignored', hash)}
 						data = 'protected | persistent'+ (isChunk ? ' | deBG' : '')
@@ -1142,6 +1139,8 @@ const get_canvas_to = (sizeW, sizeH) => new Promise(resolve => {
 							}
 						}
 					}
+					// always display IDAT hash
+					notationExtra += s99 +' ['+ IDAThash +']'+ sc
 				} else {
 					oRaw[k] = {}
 					for (const j of Object.keys(oData[k])) {oRaw[k]['run' + j] = oData[k][j]}
