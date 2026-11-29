@@ -297,6 +297,183 @@ function check_png_info(dataURL) {
 	}
 }
 
+const get_canvas_copyto = (sizeW, sizeH) => new Promise(resolve => {
+	// FF130+
+		// https://developer.mozilla.org/en-US/docs/Web/API/VideoFrame/VideoFrame
+		// https://developer.mozilla.org/en-US/docs/Web/API/VideoFrame/copyTo
+		// https://developer.mozilla.org/en-US/docs/Web/API/VideoFrame/format : seems to always return in BGRA
+
+	var known = {
+		createHashes: function(window, runNo){
+			let outputs = [
+				{
+					name: 'copyTo',
+					value: function(){
+						const METRIC = 'copyTo'
+						if (undefined !== oErrors[METRIC]) {return zErr} // if you erred once, don't bother with the 2nd test
+						try {
+							var canvas = getKnownGet()
+							var frame = new VideoFrame(canvas, {timestamp: 0}) // BGRA
+							let imageData = new Uint8Array(sizeW * sizeH * 4)
+							frame.copyTo(imageData)
+							// convert from BGRA to RGBA: switch 1+3, 5+7 etc
+							for (let x=0; x < pixelcount; x++) {
+								let k = x * 4, B = imageData[k], R = imageData[k+2]
+								imageData[k] = R; imageData[k+2] = B
+							}
+							if (runST) {imageData = null}
+							if ('object' !== typeFn(imageData, true)) {throw zErrType + typeFn(imageData)}
+							oData[METRIC][runNo] = imageData
+							return 'success'
+						} catch(e) {
+							oErrors[METRIC] = e+''
+							return zErr
+						}
+					}
+				},
+				{
+					name: 'copyTo_solid',
+					value: function(){
+						const METRIC = 'copyTo_solid'
+						try {
+							if (undefined == window.VideoFrame) {throw 'undefined'}
+							var canvas = getKnownGetSolid()
+							var frame = new VideoFrame(canvas, {timestamp: 0}) // BGRA
+							let imageData = new Uint8Array(sizeW * sizeH * 4)
+							frame.copyTo(imageData)
+							// convert from BGRA to RGBA: switch 1+3, 5+7 etc
+							for (let x=0; x < pixelcount; x++) {
+								let k = x * 4, B = imageData[k], R = imageData[k+2]
+								imageData[k] = R; imageData[k+2] = B
+							}
+							if (runST) {imageData = null}
+							if ('object' !== typeFn(imageData, true)) {throw zErrType + typeFn(imageData)}
+							oData[METRIC][runNo] = imageData
+							return 'success'
+						} catch(e) {
+							oErrors[METRIC] = e+''
+							return zErr
+						}
+					}
+				},
+			];
+			function getKnownGet(){
+				let canvas = document.createElement('canvas')
+				canvas.width = sizeW; canvas.height = sizeH
+				let ctx = canvas.getContext('2d')
+				// color the background
+				ctx.fillStyle = 'rgba('+ oCanvasInfo.draw_solid +')'
+				ctx.fillRect(0, 0, sizeW, sizeH)
+				// trigger fillText stealth: try to cover every pixel
+				let fpText = '\u2588\u2588\u2588\u2588' // full block
+				ctx.font = '512px sans-serif' // large
+				ctx.textBaseline = 'top'
+				ctx.textBaseline = 'alphabetic'
+				ctx.fillText(fpText,0,0)
+				let dataToDraw = oCanvasInfo.draw_data
+				let ignore = 'rgba('+ oCanvasInfo.draw_solid +')'
+				for (let y=0; y < sizeH; y++) {
+					for (let x=0; x < sizeW; x++) {
+						let style = dataToDraw[(y * sizeW) + x]
+						if (style !== ignore) {
+							ctx.fillStyle = style
+							ctx.fillRect(x, y, 1, 1)
+						}
+					}
+				}
+				return canvas // return canvas not context
+			}
+			function getKnownGetSolid(){
+				let canvas = document.createElement('canvas')
+				canvas.width = sizeW; canvas.height = sizeH
+				let ctx = canvas.getContext('2d')
+				ctx.fillStyle = 'rgba('+ oCanvasInfo.draw_solid +')'
+				ctx.fillRect(0, 0, sizeW, sizeH)
+				return canvas // return canvas not context
+			}
+
+			var finished = Promise.all(outputs.map(function(output){
+				return new Promise(function(resolve, reject){
+					var displayValue
+					try {
+						var supported = undefined !== window.VideoFrame
+						if (supported){
+							displayValue = output.value()
+						} else {
+							oErrors[output.name] = zNA; displayValue = zNA
+						}
+					} catch(e) {
+						oErrors[output.name] = e+''; displayValue = zErr
+					}
+					Promise.resolve(displayValue).then(function(displayValue){
+						output.displayValue = displayValue
+						resolve(output)
+					}, function(e){
+						oErrors[output.name] = e+''; output.displayValue = zErr
+						resolve(zErr)
+					})
+				})
+			}))
+			return finished
+		}
+	}
+
+	let oData = {'copyTo': {}, 'copyTo_solid': {}}, oErrors = {}, oRaw = {}
+	let pixelcount = oCanvasInfo.pixelcount
+	Promise.all([
+		known.createHashes(window, 0),
+		known.createHashes(window, 1),
+	]).then(function(res){
+		console.log(oData) // Uint8ClampedArray
+		console.log(oErrors)
+		//console.log(res)
+
+		let isProxy = false //isProxyLie('CanvasRenderingContext2D.getImageData')
+		for (const k of Object.keys(oData)) {
+			oCanvasInfo[k] = oData[k]
+			// if an error,. report that, else compare the two runs etc
+			let hash, data ='', notation = rfp_red, notationExtra = ''
+			if (undefined !== oErrors[k]) {
+				hash = oErrors[k]; oRaw[k] = hash
+				if (zNA == hash) {notation = rfp_green}
+				addBoth(9, 'canvas_'+ k, hash,'', notation, (zNA == hash ? '' : zErrLog)) // don't log zNA as errors
+			} else {
+				// persistent or per execution || no errors so we muct have two results
+					// tidy oRaw as we go since we've hashed results
+				let hash0 = mini(oData[k][0])
+				hash = mini(oData[k][1]) // always display a hash, make it the last one read
+
+				let oCheck = check_canvas_info(k, 1) // use the last result to be consistent
+				if ('skip' == oCheck) {
+					data = 'trustworthy' // the test is random, return a stable FP
+					oRaw[k] = oData[k][0]
+				} else {
+					// we have tampering
+					let isRFP = oCheck.rfp
+					let isPersistent = hash0 == hash
+					if (isPersistent) {
+						oRaw[k] = oData[k][0]
+						notationExtra = ' [persistent]'
+					} else {
+						oRaw[k] = {}
+						for (const j of Object.keys(oData[k])) {oRaw[k]['run' + j] = oData[k][j]}
+						notationExtra = ' [per execution]'
+						if (isRFP && !isProxy) {
+							notation = rfp_green // meets rfp stats, no lies
+						}
+					}
+					data = 'protected | ' + (isPersistent ? 'persistent' : 'per execution')
+					notationExtra += ' '+ oCheck.notation
+					if (isGecko && rfp_green == notation) {data += ' | RFP'} else {data += ' | '+ oCheck.fp}
+				}
+				addDisplay(9, 'canvas_'+ k +'_note', s99 + notationExtra + sc)
+				addBoth(9, 'canvas_'+ k, hash,'', notation, data)
+			}
+		}
+		return resolve(oRaw)
+	})
+})
+
 const get_canvas_getimage = (sizeW, sizeH) => new Promise(resolve => {
 	var known = {
 		createHashes: function(window, runNo){
@@ -561,7 +738,7 @@ const get_canvas_ispoint = (sizeW, sizeH) => new Promise(resolve => {
 						if (supported){
 							displayValue = output.value()
 						} else {
-							oErrors[output.name] = zErr; displayValue = zErr
+							oErrors[output.name] = zNA; displayValue = zNA
 						}
 					} catch(e) {
 						oErrors[output.name] = e+''; displayValue = zErr
@@ -600,7 +777,7 @@ const get_canvas_ispoint = (sizeW, sizeH) => new Promise(resolve => {
 			if (undefined !== oErrors[k]) {
 				hash = oErrors[k]; data = zErrLog
 				// cleanup support: e.g. servo
-				if (zErr == hash) {
+				if (zNA == hash) {
 					if (!window.CanvasRenderingContext2D.prototype.hasOwnProperty(k)) {hash = zNA; data =''}
 				}
 				oRaw[k] = hash
@@ -636,12 +813,6 @@ const get_canvas_ispoint = (sizeW, sizeH) => new Promise(resolve => {
 		}
 		return resolve(oRaw)
 	})
-})
-
-const get_canvas_offscreen = (sizeW, sizeH) => new Promise(resolve => {
-})
-
-const get_canvas_read = (sizeW, sizeH) => new Promise(resolve => {
 })
 
 const get_canvas_to = (sizeW, sizeH) => new Promise(resolve => {
@@ -1053,6 +1224,7 @@ const outputCanvas = () => new Promise(resolve => {
 	generate()
 	Promise.all([
 		get_canvas_getimage(sizeW, sizeH),
+		get_canvas_copyto(sizeW, sizeH),
 		get_canvas_ispoint(sizeW, sizeH),
 		get_canvas_to(sizeW, sizeH),
 	]).then(function(res){
