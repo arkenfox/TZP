@@ -22,7 +22,7 @@ const btnList = ['alerts','debug','errors','lies']
 
 const jsFilesExpected = 15,
 	gSectionsExpected = 17,
-	expectedMetrics = 141
+	expectedMetrics = 143
 let jsFiles = 0, gCount = 0, gCountTiming = 0
 
 // global
@@ -251,7 +251,8 @@ let gt0, gt1,
 	gClear = true, // clear excessive console errors from BB and non-gecko
 	isBlock = true,
 	isFontSizesMore = false, // when true: force 3-pass and group/order by name then generic-font-family
-	isFontSizesPrevious = false, 
+	isFontSizesPrevious = false,
+	isSkipWidevine = false, // sometimes it's handy not to trigger widevine downloads in testing
 	isSmart = false,
 	isSmartDataMode = false, // when in data-only mode we still want to run proxy/prototype lies
 	isSmartAllowed = false, // data-only mode - do not give off false health signals if not maintained
