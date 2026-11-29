@@ -966,6 +966,9 @@ const get_isIonJIT = (METRIC) => new Promise(resolve => {
 	// this seems to be unstable on my android
 		// page load = false (incorrect), then page reload = true (correct)
 		// then close tab, try again we always seem to be true
+		// moved function to last in run_once seems to have fixed it
+	// ToDo: investigate why: maybe this needs to be per execution in misc
+		// especially with perhaps per site JIT coming or whatever librewolf did
 
 	let t0 = nowFn()
 	// javascript.options.ion | javascript.options.baselinejit
@@ -3205,8 +3208,14 @@ function outputSection(id, isResize = false) {
 		gRun = false
 	}
 
-	var promiseSection = async function(x) {
+	var promiseSection = async function(x, runtotal) {
 		let n = Number.isInteger(x) ? x : sectionNos[x]
+		if (gRun) {
+			// show progress: blink has some horrible bottlenecks if cold
+			let progress = 'running '+ (runtotal+'').padStart(2,' ') +' of '+ gSectionsExpected +' | '+ sectionMap[n]
+			dom.documenthash.innerHTML = '<span class="spaces">     ' + progress +'</span>'
+			//console.log(progress)
+		}
 		if (n == 1) { return(outputScreen(isResize))}
 		if (n == 2) { return(outputAgent())}
 		if (n == 3) { return(outputFD())}
@@ -3251,10 +3260,12 @@ function outputSection(id, isResize = false) {
 				3, // allow time for os font
 				17 // timing last: uses data collected during gRun
 			]
+			let runtotal = 0
 			const forEachSection = async (iterable, action) => {
 				for (const n of iterable) {
+					runtotal++
 					let t0 = nowFn()
-					await promiseSection(n)
+					await promiseSection(n, runtotal)
 					let x = Number.isInteger(n) ? n : sectionNos[n] * 1
 					log_section(x, t0)
 				}
