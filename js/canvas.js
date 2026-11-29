@@ -301,7 +301,6 @@ const get_canvas_copyto = (sizeW, sizeH) => new Promise(resolve => {
 	// FF130+
 		// https://developer.mozilla.org/en-US/docs/Web/API/VideoFrame/VideoFrame
 		// https://developer.mozilla.org/en-US/docs/Web/API/VideoFrame/copyTo
-		// https://developer.mozilla.org/en-US/docs/Web/API/VideoFrame/format : seems to always return in BGRA
 
 	var known = {
 		createHashes: function(window, runNo){
@@ -313,18 +312,24 @@ const get_canvas_copyto = (sizeW, sizeH) => new Promise(resolve => {
 						if (undefined !== oErrors[METRIC]) {return zErr} // if you erred once, don't bother with the 2nd test
 						try {
 							var canvas = getKnownGet()
-							var frame = new VideoFrame(canvas, {timestamp: 0}) // BGRA
-							let imageData = new Uint8Array(sizeW * sizeH * 4)
-							frame.copyTo(imageData)
-							// convert from BGRA to RGBA: switch 1+3, 5+7 etc
-							for (let x=0; x < pixelcount; x++) {
-								let k = x * 4, B = imageData[k], R = imageData[k+2]
-								imageData[k] = R; imageData[k+2] = B
-							}
-							if (runST) {imageData = null}
-							if ('object' !== typeFn(imageData, true)) {throw zErrType + typeFn(imageData)}
-							oData[METRIC][runNo] = imageData
-							return 'success'
+							// https://developer.mozilla.org/en-US/docs/Web/API/VideoFrame/format
+							var frame = new VideoFrame(canvas, {timestamp: 0, format: 'RGBA'})
+							let imageData = new Uint8Array(pixelcount * 4)
+							Promise.all([
+								frame.copyTo(imageData)
+							]).then(function(){
+								if (runST) {imageData = null}
+								if ('object' !== typeFn(imageData, true)) {throw zErrType + typeFn(imageData)}
+								if ('BGRA' == frame.format) {
+									for (let x=0; x < pixelcount; x++) {
+										let k = x * 4, B = imageData[k], R = imageData[k+2]
+										imageData[k] = R; imageData[k+2] = B
+									}
+								}
+								oData[METRIC][runNo] = imageData
+								try {frame.close()} catch(e) {}
+								return 'success'
+							})
 						} catch(e) {
 							oErrors[METRIC] = e+''
 							return zErr
@@ -338,18 +343,23 @@ const get_canvas_copyto = (sizeW, sizeH) => new Promise(resolve => {
 						try {
 							if (undefined == window.VideoFrame) {throw 'undefined'}
 							var canvas = getKnownGetSolid()
-							var frame = new VideoFrame(canvas, {timestamp: 0}) // BGRA
-							let imageData = new Uint8Array(sizeW * sizeH * 4)
-							frame.copyTo(imageData)
-							// convert from BGRA to RGBA: switch 1+3, 5+7 etc
-							for (let x=0; x < pixelcount; x++) {
-								let k = x * 4, B = imageData[k], R = imageData[k+2]
-								imageData[k] = R; imageData[k+2] = B
-							}
-							if (runST) {imageData = null}
-							if ('object' !== typeFn(imageData, true)) {throw zErrType + typeFn(imageData)}
-							oData[METRIC][runNo] = imageData
-							return 'success'
+							var frame = new VideoFrame(canvas, {timestamp: 0, format: 'RGBA'})
+							let imageData = new Uint8Array(pixelcount * 4)
+							Promise.all([
+								frame.copyTo(imageData)
+							]).then(function(res){
+								if (runST) {imageData = null}
+								if ('object' !== typeFn(imageData, true)) {throw zErrType + typeFn(imageData)}						
+								if ('BGRA' == frame.format) {
+									for (let x=0; x < pixelcount; x++) {
+										let k = x * 4, B = imageData[k], R = imageData[k+2]
+										imageData[k] = R; imageData[k+2] = B
+									}
+								}
+								oData[METRIC][runNo] = imageData
+								try {frame.close()} catch(e) {}
+								return 'success'
+							})
 						} catch(e) {
 							oErrors[METRIC] = e+''
 							return zErr
@@ -424,8 +434,8 @@ const get_canvas_copyto = (sizeW, sizeH) => new Promise(resolve => {
 		known.createHashes(window, 0),
 		known.createHashes(window, 1),
 	]).then(function(res){
-		console.log(oData) // Uint8ClampedArray
-		console.log(oErrors)
+		//console.log(oData) // Uint8ClampedArray
+		//console.log(oErrors)
 		//console.log(res)
 
 		let isProxy = false //isProxyLie('CanvasRenderingContext2D.getImageData')
