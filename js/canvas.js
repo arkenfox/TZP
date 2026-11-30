@@ -1269,7 +1269,7 @@ const outputCanvas = () => new Promise(resolve => {
 					// skip randomized data such as getImageData/copyTo as its meaningless
 					if (!aSkip.includes(k)) {newobj[k] = obj[k]}
 				} else {
-					// collect results for matching
+					// group results
 					let value = obj[k], target = k.includes('solid') ? 'solid' : 'image'
 					if (undefined == tmpmatch[target]) {tmpmatch[target] = {}}
 					if (undefined == tmpmatch[target][value]) {tmpmatch[target][value] = []}
@@ -1278,9 +1278,59 @@ const outputCanvas = () => new Promise(resolve => {
 				}
 			}
 		})
-		console.log(tmpmatch)
+		// data
 		sDetail[isScope]['canvas_data'] = newobj
 		addDisplay(9, 'canvas_data', addButton(9,'canvas_data','data'))
+
+		// groups: consistency FP
+			// trustworthy and per execution items contain all the entropy we need but
+			// persistent tampered items lack FP info to draw this distinction
+			// and besides, it's a good health check
+		// in order: error, hash0, hash1, n/a | hash0, hash1 in order of first array item
+		for (const t of Object.keys(tmpmatch)) { // each type
+			let counter = 0
+			for (const h of Object.keys(tmpmatch[t])) { // each hash
+				tmpmatch[t][h].sort() // sort array
+				if (h !== zNA && h !== zErr && h !== 'per execution') {
+					// swap hash for the first item so we can sort
+					let key = tmpmatch[t][h][0]
+					tmpmatch[t][key] = tmpmatch[t][h]
+					delete tmpmatch[t][h]
+				}
+			}
+			for (const h of Object.keys(tmpmatch[t]).sort()) {
+				if (h !== zNA && h !== zErr && h !== 'per execution') { // swap tmp key for incremental "hash"
+					tmpmatch[t]['hash'+ counter] = tmpmatch[t][h]; counter++
+					delete tmpmatch[t][h]
+				}
+			}
+		}
+		// sort into a final object
+		let oMatches = {}
+		for (const t of Object.keys(tmpmatch)) {
+			oMatches[t] = {}
+			for (const h of Object.keys(tmpmatch[t]).sort()) {oMatches[t][h] = tmpmatch[t][h]}
+		}
+		// health hashes
+		let aHashes = [
+			'39205869', // {"hash0": ["copyTo", "getImageData"], "hash1": ["toBlob", "toDataURL"]}
+			'0e31258f', // {"n/a": ["copyTo"], "per execution": ["getImageData", "toBlob", "toDataURL"]}
+		]
+		let aLoop = ['image','solid']
+		aLoop.forEach(function(type){
+			let METRIC = 'canvas_consistency', hash = mini(oMatches.image)
+			if ('solid' == type) {METRIC += '_solid'}
+			addData(9, METRIC, oMatches[type], hash)
+			if (isSmart) {
+				let isCanvasMatch = aHashes.includes(hash)
+				let btncolor = isCanvasMatch ? 'good' : 'bad'
+				let btnsymbol = isCanvasMatch ? tick : cross
+				// add as notation for health
+				addDisplay(1, METRIC, '','', addButton(btncolor, METRIC, "<span class='health'>"+ btnsymbol +"</span> matches"))
+			} else {
+				addDisplay(1, METRIC, addButton(9, METRIC, 'matches'))
+			}
+		})
 		return resolve()
 	})
 })
