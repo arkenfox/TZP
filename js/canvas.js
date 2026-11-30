@@ -311,6 +311,8 @@ const get_canvas_copyto = (sizeW, sizeH, pixelcount) => new Promise(resolve => {
 						const METRIC = 'copyTo'
 						if (undefined !== oErrors[METRIC]) {return zErr} // if you erred once, don't bother with the 2nd test
 						try {
+							if (undefined == window.VideoFrame) {throw 'undefined'}
+							if (runST) {foo++} // use runST to match other canvas
 							var canvas = getKnownGet()
 							// https://developer.mozilla.org/en-US/docs/Web/API/VideoFrame/format
 							var frame = new VideoFrame(canvas, {timestamp: 0, format: 'RGBA'})
@@ -341,6 +343,7 @@ const get_canvas_copyto = (sizeW, sizeH, pixelcount) => new Promise(resolve => {
 					value: function(){
 						const METRIC = 'copyTo_solid'
 						try {
+							if (runST) {foo++} // use runST to match other canvas
 							if (undefined == window.VideoFrame) {throw 'undefined'}
 							var canvas = getKnownGetSolid()
 							var frame = new VideoFrame(canvas, {timestamp: 0, format: 'RGBA'})
@@ -410,6 +413,7 @@ const get_canvas_copyto = (sizeW, sizeH, pixelcount) => new Promise(resolve => {
 						if (supported){
 							displayValue = output.value()
 						} else {
+							// return zNA instead of an error if unsupported
 							oErrors[output.name] = zNA; displayValue = zNA
 						}
 					} catch(e) {
@@ -444,6 +448,7 @@ const get_canvas_copyto = (sizeW, sizeH, pixelcount) => new Promise(resolve => {
 			let hash, data ='', notation = rfp_red, notationExtra = ''
 			if (undefined !== oErrors[k]) {
 				hash = oErrors[k]; oRaw[k] = hash
+				oRaw[k +'_match'] = zNA == hash ? hash : zErr
 				if (zNA == hash) {notation = rfp_green}
 				addBoth(9, 'canvas_'+ k, hash,'', notation, (zNA == hash ? '' : zErrLog)) // don't log zNA as errors
 			} else {
@@ -451,6 +456,8 @@ const get_canvas_copyto = (sizeW, sizeH, pixelcount) => new Promise(resolve => {
 					// tidy oRaw as we go since we've hashed results
 				let hash0 = mini(oData[k][0])
 				hash = mini(oData[k][1]) // always display a hash, make it the last one read
+				let isPersistent = hash0 == hash
+				oRaw[k +'_match'] = isPersistent ? hash : 'per execution'
 
 				let oCheck = check_canvas_info(k, 1) // use the last result to be consistent
 				if ('skip' == oCheck) {
@@ -459,7 +466,6 @@ const get_canvas_copyto = (sizeW, sizeH, pixelcount) => new Promise(resolve => {
 				} else {
 					// we have tampering
 					let isRFP = oCheck.rfp
-					let isPersistent = hash0 == hash
 					if (isPersistent) {
 						oRaw[k] = oData[k][0]
 						notationExtra = ' [persistent]'
@@ -623,13 +629,15 @@ const get_canvas_getimage = (sizeW, sizeH) => new Promise(resolve => {
 			// if an error,. report that, else compare the two runs etc
 			let hash, data ='', notation = rfp_red, notationExtra = ''
 			if (undefined !== oErrors[k]) {
-				hash = oErrors[k]; oRaw[k] = hash
+				hash = oErrors[k]; oRaw[k] = hash; oRaw[k +'_match'] = zErr
 				addBoth(9, 'canvas_'+ k, hash,'', notation, zErrLog)
 			} else {
 				// persistent or per execution || no errors so we muct have two results
 					// tidy oRaw as we go since we've hashed results
 				let hash0 = mini(oData[k][0])
 				hash = mini(oData[k][1]) // always display a hash, make it the last one read
+				let isPersistent = hash0 == hash
+				oRaw[k +'_match'] = isPersistent ? hash : 'per execution'
 
 				let oCheck = check_canvas_info(k, 1) // use the last result to be consistent
 				if ('skip' == oCheck) {
@@ -1079,7 +1087,7 @@ const get_canvas_to = (sizeW, sizeH) => new Promise(resolve => {
 			// if an error,. report that, else compare the two runs etc
 			let hash, data ='', notation = rfp_red, notationExtra = ''
 			if (undefined !== oErrors[k]) {
-				hash = oErrors[k]; oRaw[k] = hash
+				hash = oErrors[k]; oRaw[k] = hash; oRaw[k +'_match'] = zErr
 				addBoth(9, 'canvas_'+ k, hash,'', notation, zErrLog)
 			} else {
 				// ToDo: we need a better way to distinguish
@@ -1108,6 +1116,8 @@ const get_canvas_to = (sizeW, sizeH) => new Promise(resolve => {
 					} catch(e) {}
 				}
 				let isPersistent = hash0 == hash
+				oRaw[k +'_match'] = isPersistent ? hash : 'per execution'
+
 				// only set notationExtra if tampered with
 				if (isPersistent) {
 					oRaw[k] = oData[k][0]
@@ -1244,20 +1254,31 @@ const outputCanvas = () => new Promise(resolve => {
 
 	generate()
 	Promise.all([
-		get_canvas_getimage(sizeW, sizeH),
 		get_canvas_copyto(sizeW, sizeH, pixelcount),
+		get_canvas_getimage(sizeW, sizeH),
 		get_canvas_ispoint(sizeW, sizeH),
 		get_canvas_to(sizeW, sizeH),
 	]).then(function(res){
-		// combine raw data returns
-		let newobj = {}
+		//console.log(res)
+		let newobj = {}, tmpmatch = {}
+		let aSkip = ['copyTo','copyTo_solid','getImageData','getImageData_solid']
 		res.forEach(function(obj){
 			for (const k of Object.keys(obj).sort()) {
-				// skip getImageData as its meaningless, the source was random
-				// if we did, we should instead show per pixel changes or something
-				if (!k.includes('getImage')) {newobj[k] = obj[k]}
+				if (!k.includes('match')) {
+					// combine raw data returns
+					// skip randomized data such as getImageData/copyTo as its meaningless
+					if (!aSkip.includes(k)) {newobj[k] = obj[k]}
+				} else {
+					// collect results for matching
+					let value = obj[k], target = k.includes('solid') ? 'solid' : 'image'
+					if (undefined == tmpmatch[target]) {tmpmatch[target] = {}}
+					if (undefined == tmpmatch[target][value]) {tmpmatch[target][value] = []}
+					let key = k.split('_')[0]
+					tmpmatch[target][value].push(key)
+				}
 			}
 		})
+		console.log(tmpmatch)
 		sDetail[isScope]['canvas_data'] = newobj
 		addDisplay(9, 'canvas_data', addButton(9,'canvas_data','data'))
 		return resolve()
@@ -1265,4 +1286,3 @@ const outputCanvas = () => new Promise(resolve => {
 })
 
 countJS(9)
-
