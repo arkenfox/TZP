@@ -956,7 +956,12 @@ function get_isGecko(METRIC) {
 		value = zErr
 	}
 	log_perf(SECTG, METRIC, t0,'', value)
-	return
+
+	Promise.all([
+		get_isIonJIT('isIonJIT'),
+	]).then(function(){
+		return
+	})
 }
 
 const get_isIonJIT = (METRIC) => new Promise(resolve => {
@@ -964,11 +969,10 @@ const get_isIonJIT = (METRIC) => new Promise(resolve => {
 	if (!isGecko || !is113) {return resolve()}
 
 	// this seems to be unstable on my android
-		// page load = false (incorrect), then page reload = true (correct)
+		// page load = false (incorrect), then page reload = true (correct), 
 		// then close tab, try again we always seem to be true
-		// moved function to last in run_once seems to have fixed it
-	// ToDo: investigate why: maybe this needs to be per execution in misc
-		// especially with perhaps per site JIT coming or whatever librewolf did
+	// TRY: own promise right after isGecko (first thiung run)
+		// before any other functions/async run like voices, media devices etc
 
 	let t0 = nowFn()
 	// javascript.options.ion | javascript.options.baselinejit
@@ -3022,7 +3026,6 @@ function countJS(item) {
 				}
 				Promise.all([
 					get_isFontDelay(), // determine if we need to delay BB for font.vis and async font fallback
-					get_isIonJIT('isIonJIT'),
 				]).then(function(){
 					outputSection('load')
 				})
@@ -3371,7 +3374,7 @@ function run_immediate() {
 	gData['perf'].push([1, 'IMMEDIATE', t00])
 	isFile = 'file:' == location.protocol
 	Promise.all([
-		get_isGecko('isGecko')
+		get_isGecko('isGecko') // calls get_isIonJIT
 	]).then(function(){
 		if (!isGecko) {
 			// get engine regardless
