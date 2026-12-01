@@ -441,7 +441,6 @@ const get_canvas_copyto = (sizeW, sizeH, pixelcount) => new Promise(resolve => {
 		//console.log(oErrors)
 		//console.log(res)
 
-		let isProxy = false //isProxyLie('CanvasRenderingContext2D.getImageData')
 		for (const k of Object.keys(oData)) {
 			oCanvasInfo[k] = oData[k]
 			// if an error,. report that, else compare the two runs etc
@@ -449,7 +448,7 @@ const get_canvas_copyto = (sizeW, sizeH, pixelcount) => new Promise(resolve => {
 			if (undefined !== oErrors[k]) {
 				hash = oErrors[k]; oRaw[k] = hash
 				oRaw[k +'_match'] = zNA == hash ? hash : zErr
-				if (zNA == hash) {notation = rfp_green}
+				if (zNA == hash) {notation = '     '+ rfp_green} // align RFP notation, pad with spaces
 				addBoth(9, 'canvas_'+ k, hash,'', notation, (zNA == hash ? '' : zErrLog)) // don't log zNA as errors
 			} else {
 				// persistent or per execution || no errors so we muct have two results
@@ -465,7 +464,7 @@ const get_canvas_copyto = (sizeW, sizeH, pixelcount) => new Promise(resolve => {
 					oRaw[k] = oData[k][0]
 				} else {
 					// we have tampering
-					let isRFP = oCheck.rfp
+					//let isRFP = oCheck.rfp // copyTo has no RFP protection except disabling VideoFrame
 					if (isPersistent) {
 						oRaw[k] = oData[k][0]
 						notationExtra = ' [persistent]'
@@ -473,9 +472,12 @@ const get_canvas_copyto = (sizeW, sizeH, pixelcount) => new Promise(resolve => {
 						oRaw[k] = {}
 						for (const j of Object.keys(oData[k])) {oRaw[k]['run' + j] = oData[k][j]}
 						notationExtra = ' [per execution]'
-						if (isRFP && !isProxy) {
+						// copyTo has no RFP protection except disabling VideoFrame
+						/*
+						if (isRFP) {
 							notation = rfp_green // meets rfp stats, no lies
 						}
+						*/
 					}
 					data = 'protected | ' + (isPersistent ? 'persistent' : 'per execution')
 					notationExtra += ' '+ oCheck.notation
@@ -1318,17 +1320,20 @@ const outputCanvas = () => new Promise(resolve => {
 		]
 		let aLoop = ['image','solid']
 		aLoop.forEach(function(type){
-			let METRIC = 'canvas_consistency', hash = mini(oMatches.image)
+			let METRIC = 'canvas_consistency', hash = mini(oMatches[type])
 			if ('solid' == type) {METRIC += '_solid'}
-			addData(9, METRIC, oMatches[type], hash)
+
+
 			if (isSmart) {
 				let isCanvasMatch = aHashes.includes(hash)
+				// make the notification clickable
+				//sDetail[isScope][METRIC] = oMatches[type]
 				let btncolor = isCanvasMatch ? 'good' : 'bad'
 				let btnsymbol = isCanvasMatch ? tick : cross
-				// add as notation for health
-				addDisplay(1, METRIC, '','', addButton(btncolor, METRIC, "<span class='health'>"+ btnsymbol +"</span> matches"))
+				let notation = addButton(btncolor, METRIC, "<span class='health'>"+ btnsymbol +"</span> matches")
+				addBoth(9, METRIC, hash, '', notation, oMatches[type])
 			} else {
-				addDisplay(1, METRIC, addButton(9, METRIC, 'matches'))
+				addBoth(9, METRIC, hash, addButton(9, METRIC),'', oMatches[type])
 			}
 		})
 		return resolve()
