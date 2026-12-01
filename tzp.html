@@ -806,10 +806,8 @@
 			<div class="nav-down"><a href="#webgld">&#9660;</a></div>
 			<div class="nav-right"><a name="canvasd"></a></div></div>
 		</th></tr></thead>
-		<tr><td colspan="2" class="intro"><span class="normal"><span class="no_color">These tests are checking for
-			protection, not entropy.<span id="basiccanvas"></span> Additional tests can be found at
-			<a target="blank" class="blue" href="https://canvasblocker.kkapsner.de/test/test.html">CanvasBlocker</a></span>
-			</span></td></tr>
+		<tr><td colspan="2" class="intro"><span class="normal no_color">These tests are checking for
+			protection, not entropy.<span id="basiccanvas"></span> [ R ] denotes random canvas per run.</span></td></tr>
 		<tr><td colspan="2" class="secthash">
 			<div class="btn-left"><span class="btn9 btn" onClick="outputSection(9)">[ re-run ]</span></div>
 			<span class="c" id="canvashash"></span>
@@ -818,11 +816,10 @@
 		<!--image-->
 		<tr><td>consistency</td><td class="mono">
 			<span class="c" id="canvas_consistency"></span><div class="btn-right s99">image</div></td></tr>
-		<tr><td>copyTo</td><td class="mono">
+		<tr><td><span class="s99">[ R ]</span> &nbsp; copyTo</td><td class="mono">
 			<span class="c spaces" id="canvas_copyTo"></span> <span class="c" id="canvas_copyTo_note"></span></td></tr>
 		<tr><td><a class="blue" href="tests/canvasnoise.html" target="blank">[PoC]</a>
-			&nbsp; <div class="ttip"><span class="icon">[ i ]</span><span class="ttxt">random per run</span></div>
-			&nbsp; getImageData</td><td class="mono">
+			&nbsp; <span class="s99">[ R ]</span> &nbsp; getImageData</td><td class="mono">
 			<span class="c" id="canvas_getImageData"></span> <span class="c" id="canvas_getImageData_note"></span></td></tr>
 		<tr><td>offscreen</td><td class="mono">
 			<span class="c" id="canvas_offscreen"></span> <span class="c" id="canvas_offscreen_note"></span></td></tr>
@@ -841,9 +838,9 @@
 		<!--solid-->
 		<tr><td>consistency</td><td class="mono">
 			<span class="c" id="canvas_consistency_solid"></span><div class="btn-right s99">solid</div></td></tr>
-		<tr><td>copyTo</td><td class="mono">
+		<tr><td><span class="s99">[ R ]</span> &nbsp; copyTo</td><td class="mono">
 			<span class="c spaces" id="canvas_copyTo_solid"></span> <span class="c" id="canvas_copyTo_solid_note"></span></td></tr>
-		<tr><td>getImageData</td><td class="mono">
+		<tr><td><span class="s99">[ R ]</span> &nbsp; getImageData</td><td class="mono">
 			<span class="c" id="canvas_getImageData_solid"></span> <span class="c" id="canvas_getImageData_solid_note"></span></td></tr>
 		<tr><td>offscreen</td><td class="mono">
 			<span class="c" id="canvas_offscreen_solid"></span> <span class="c" id="canvas_offscreen_solid_note"></span>
