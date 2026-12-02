@@ -973,6 +973,7 @@ const get_isIonJIT = (METRIC) => new Promise(resolve => {
 		// then close tab, try again we always seem to be true
 	// TRY: own promise right after isGecko (first thiung run)
 		// before any other functions/async run like voices, media devices etc
+		// result: seems to now be true on first load, false on pull to refresh
 
 	let t0 = nowFn()
 	// javascript.options.ion | javascript.options.baselinejit
@@ -1384,7 +1385,6 @@ function get_isVer(METRIC) {
 				}
 				test.drop(1).next().value; return 163 // 2092545
 			} catch (e) {}
-
 			if (is162) return 162 // 2084937: set earlier
 			try {if (SVGImageElement.prototype.hasOwnProperty('referrerPolicy')) return 161} catch(e) {} // 2079321
 			// 160: 2078698 (requires FF151+)
@@ -1615,6 +1615,7 @@ const get_isAudioNoise = (id) => new Promise(resolve => {
 	function exit(string, noise) {
 		// string zErr, zErrTime, none .. or a noise FP
 		isDone = true
+		//console.log(performance.now() - t0, noise)
 		log_perf(SECTP, 'isAudioNoise', t0,'', string)
 		// if zErr or timed out we should add an alert
 		if (zErr == string || zErrTime == string) {
@@ -1624,9 +1625,9 @@ const get_isAudioNoise = (id) => new Promise(resolve => {
 		if (isAudioNoise) {isAudioString = string}
 		return resolve()
 	}
-	setTimeout(function() {if (!isDone) {exit(zErrTime, false)}}, 100)
+	setTimeout(function() {if (!isDone) {exit(zErrTime, false)}}, 300)
 
-	async function get_noise(offset = 0.0078125, len = 1000) {
+	async function get_noise(offset = 0.0078125, len = 500) {
 		try {
 			if (!runTE) {
 				if (runSE) {foo++}
