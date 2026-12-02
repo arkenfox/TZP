@@ -1054,28 +1054,26 @@ const get_canvas_to = (sizeW, sizeH) => new Promise(resolve => {
 		let oRaw = {}, oInfo = {}
 			// changes to compression levels, libraries, library versions can all change hashes
 			// see FF96+ (1724331, 1737038), see library changes in 1910796, 1949947, 
-		// ToDo: check grfx/hardware/comporession configs
+		// ToDo: check grfx/hardware/compression configs
 		let oKnown = {
 			// comfirmed windows unless stated
 			// i do not know if these hashes cover all gecko results over all devices/hardware
 			// old-timey added if we drop min block version
-			'toBlob': [
+			'image': [
 				'e328ec8e', // FF152+ | my android
 				'3afc375a', // FF96-151
 				'9da92bdd', // FF52-95
 				'96752b2f', // seamonkey140
 			],
-			'toBlob_solid': [
+			'solid': [
 				'9d0b9932', // FF152+ | my android
 				'56ea6104', // FF96-151
 				'b3c52d1d', // FF52-95 | also seamonkey140
 			], 
 		}
-		oKnown['toDataURL'] = oKnown['toBlob']
-		oKnown['toDataURL_solid'] = oKnown['toBlob_solid']
 		let oIDAT = {
 			// these only cover FF153+ but this protection started before then
-			'nonsolid': [
+			'image': [
 				'513794f5', // from 'e328ec8e'
 			],
 			'solid': [
@@ -1119,6 +1117,7 @@ const get_canvas_to = (sizeW, sizeH) => new Promise(resolve => {
 				}
 				let isPersistent = hash0 == hash
 				oRaw[k +'_match'] = isPersistent ? hash : 'per execution'
+				let lookup = k.includes('solid') ? 'solid' : 'image'
 
 				// only set notationExtra if tampered with
 				if (isPersistent) {
@@ -1137,13 +1136,12 @@ const get_canvas_to = (sizeW, sizeH) => new Promise(resolve => {
 					} catch(e) {
 						IDAThash = zErr
 					}
-					if (isBraveSmart || isChunk || isGecko && !oKnown[k].includes(hash)) {
+					if (isBraveSmart || isChunk || isGecko && !oKnown[lookup].includes(hash)) {
 						if (isBraveSmart) {log_debug(9, 'canvas_'+ k +'_ignored', hash)}
 						data = 'protected | persistent'+ (isChunk ? ' | deBG' : '')
 						notationExtra = '[persistent'+ (isChunk ? ' | deBG' : '') +']'
 						// FPP happens on top of extension tampering, so we need to check
 						// the underlying IDAT data is a known value
-						let lookup = k.includes('solid') ? 'solid' : 'nonsolid'
 						if (isChunk) {
 							if (isGecko && !isProxy && oIDAT[lookup].includes(IDAThash)) {
 								notation = fpp_green // underlying data not changed, has chunks, !isProxy
@@ -1341,3 +1339,5 @@ const outputCanvas = () => new Promise(resolve => {
 })
 
 countJS(9)
+
+
