@@ -1515,8 +1515,8 @@ const get_fonts_faces = (METRIC, METRICD, aFonts) => new Promise(resolve => {
 							sDetail[isScope][METRICD] = sDetail[isScope][METRICD].concat(data)
 						}
 					} else {
-						// ToDo: once we allow fontFace in BB this will always be badnotation
-						notation = isBB ? goodnotation : badnotation
+						// 43658: BB17+ should be using fontvis
+						notation = isBB && isVer < 154 ? goodnotation : badnotation
 						value = 'none'
 						if (!isMain) {data = 'none'}
 					}
