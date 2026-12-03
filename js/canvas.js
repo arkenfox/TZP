@@ -297,18 +297,18 @@ function check_png_info(dataURL) {
 	}
 }
 
-const get_canvas_copyto = (sizeW, sizeH, pixelcount) => new Promise(resolve => {
+const get_canvas_copyto = (sizeW, sizeH, source ='') => new Promise(resolve => {
 	// FF130+
 		// https://developer.mozilla.org/en-US/docs/Web/API/VideoFrame/VideoFrame
 		// https://developer.mozilla.org/en-US/docs/Web/API/VideoFrame/copyTo
 
 	var known = {
-		createHashes: function(window, runNo){
+		createHashes: function(runNo, source){
 			let outputs = [
 				{
-					name: 'copyTo',
+					name: 'copyTo'+ source,
 					value: function(){
-						const METRIC = 'copyTo'
+						const METRIC = 'copyTo'+ source
 						if (undefined !== oErrors[METRIC]) {return zErr} // if you erred once, don't bother with the 2nd test
 						try {
 							if (undefined == window.VideoFrame) {throw 'undefined'}
@@ -339,9 +339,10 @@ const get_canvas_copyto = (sizeW, sizeH, pixelcount) => new Promise(resolve => {
 					}
 				},
 				{
-					name: 'copyTo_solid',
+					name: 'copyTo_solid'+ source,
 					value: function(){
-						const METRIC = 'copyTo_solid'
+						const METRIC = 'copyTo_solid'+ source
+						if (undefined !== oErrors[METRIC]) {return zErr} // if you erred once, don't bother with the 2nd test
 						try {
 							if (runST) {foo++} // use runST to match other canvas
 							if (undefined == window.VideoFrame) {throw 'undefined'}
@@ -404,7 +405,6 @@ const get_canvas_copyto = (sizeW, sizeH, pixelcount) => new Promise(resolve => {
 				ctx.fillRect(0, 0, sizeW, sizeH)
 				return canvas // return canvas not context
 			}
-
 			var finished = Promise.all(outputs.map(function(output){
 				return new Promise(function(resolve, reject){
 					var displayValue
@@ -432,10 +432,11 @@ const get_canvas_copyto = (sizeW, sizeH, pixelcount) => new Promise(resolve => {
 		}
 	}
 
-	let oData = {'copyTo': {}, 'copyTo_solid': {}}, oErrors = {}, oRaw = {}
+	let oData = {}, oErrors = {}, oRaw = {}, pixelcount = oCanvasInfo.pixelcount
+	oData['copyTo'+ source] = {}; oData['copyTo_solid'+ source] = {}
 	Promise.all([
-		known.createHashes(window, 0),
-		known.createHashes(window, 1),
+		known.createHashes(0, source),
+		known.createHashes(1, source),
 	]).then(function(res){
 		//console.log(oData) // Uint8ClampedArray
 		//console.log(oErrors)
@@ -491,15 +492,15 @@ const get_canvas_copyto = (sizeW, sizeH, pixelcount) => new Promise(resolve => {
 	})
 })
 
-const get_canvas_getimage = (sizeW, sizeH) => new Promise(resolve => {
+const get_canvas_getimage = (sizeW, sizeH, source = '') => new Promise(resolve => {
 	var known = {
-		createHashes: function(window, runNo){
+		createHashes: function(runNo, source){
 			let outputs = [
 				{
 					class: window.CanvasRenderingContext2D,
-					name: 'getImageData',
+					name: 'getImageData'+ source,
 					value: function(){
-						const METRIC = 'getImageData'
+						const METRIC = 'getImageData'+ source
 						if (undefined !== oErrors[METRIC]) {return zErr} // if you erred once, don't bother with the 2nd test
 						try {
 							var context = getKnownGet()
@@ -518,9 +519,9 @@ const get_canvas_getimage = (sizeW, sizeH) => new Promise(resolve => {
 				},
 				{
 					class: window.CanvasRenderingContext2D,
-					name: 'getImageData_solid',
+					name: 'getImageData_solid'+ source,
 					value: function(){
-						const METRIC = 'getImageData_solid'
+						const METRIC = 'getImageData_solid'+ source
 						if (undefined !== oErrors[METRIC]) {return zErr} 
 						try {
 							var context = getKnownGetSolid()
@@ -539,12 +540,18 @@ const get_canvas_getimage = (sizeW, sizeH) => new Promise(resolve => {
 				},
 			];
 			function isSupported(output){
-				let key = output.name
-				if (key.includes('_solid')) {key = key.slice(0,-6)}
+				let key = 'getImageData'
 				return !!(output.class? output.class: window.HTMLCanvasElement).prototype[key]
 			}
 			function getKnownGet(){
-				let canvas = dom.tzpCanvasGet
+				let canvas
+				if ('_nowindow' == source) {
+					let doc = document.implementation.createHTMLDocument('')
+					canvas = doc.createElement('canvas')
+					canvas.width = sizeW; canvas.height = sizeH
+				} else {
+					canvas = dom.tzpCanvasGet
+				}
 				let ctx = canvas.getContext('2d')
 				// color the background
 				ctx.fillStyle = 'rgba('+ oCanvasInfo.draw_solid +')'
@@ -582,7 +589,14 @@ const get_canvas_getimage = (sizeW, sizeH) => new Promise(resolve => {
 				return ctx
 			}
 			function getKnownGetSolid(){
-				let canvas = dom.tzpCanvasGetSolid
+				let canvas
+				if ('_nowindow' == source) {
+					let doc = document.implementation.createHTMLDocument('')
+					canvas = doc.createElement('canvas')
+					canvas.width = sizeW; canvas.height = sizeH
+				} else {
+					canvas = dom.tzpCanvasGetSolid
+				}
 				let ctx = canvas.getContext('2d')
 				ctx.fillStyle = 'rgba('+ oCanvasInfo.draw_solid +')'
 				ctx.fillRect(0, 0, sizeW, sizeH)
@@ -615,10 +629,11 @@ const get_canvas_getimage = (sizeW, sizeH) => new Promise(resolve => {
 		}
 	}
 
-	let oData = {'getImageData': {}, 'getImageData_solid': {}}, oErrors = {}, oRaw = {}
+	let oData = {}, oErrors = {}, oRaw = {}
+	oData['getImageData'+ source] = {}; oData['getImageData_solid'+ source] = {}
 	Promise.all([
-		known.createHashes(window, 0),
-		known.createHashes(window, 1),
+		known.createHashes(0, source),
+		known.createHashes(1, source),
 	]).then(function(res){
 		//console.log(oData) // Uint8ClampedArray
 		//console.log(oErrors)
@@ -672,16 +687,16 @@ const get_canvas_getimage = (sizeW, sizeH) => new Promise(resolve => {
 	})
 })
 
-const get_canvas_ispoint = (sizeW, sizeH) => new Promise(resolve => {
+const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => {
 	var known = {
-		createHashes: function(window, runNo){
+		createHashes: function(runNo, source){
 			let isDrawn = false // only draw once per run
 			let outputs = [
 				{
 					class: window.CanvasRenderingContext2D,
-					name: 'isPointInPath',
+					name: 'isPointInPath'+ source,
 					value: function(){
-						const METRIC = 'isPointInPath'
+						const METRIC = 'isPointInPath'+ source
 						if (undefined !== oErrors[METRIC]) {return zErr} // if you erred once, don't bother with the 2nd test
 						try {
 							var context = getKnownPath()
@@ -706,9 +721,9 @@ const get_canvas_ispoint = (sizeW, sizeH) => new Promise(resolve => {
 				},
 				{
 					class: window.CanvasRenderingContext2D,
-					name: 'isPointInStroke',
+					name: 'isPointInStroke'+ source,
 					value: function(){
-						const METRIC = 'isPointInStroke'
+						const METRIC = 'isPointInStroke'+ source
 						if (undefined !== oErrors[METRIC]) {return zErr}
 						try {
 							let context = getKnownPath()
@@ -733,13 +748,21 @@ const get_canvas_ispoint = (sizeW, sizeH) => new Promise(resolve => {
 				},
 			];
 			function isSupported(output){
-				let key = output.name
+				let key = output.name.includes('Path') ? 'isPointInPath' : 'isPointInStroke'
 				//return window.CanvasRenderingContext2D.prototype.hasOwnProperty(key)
 				return !!(output.class? output.class: window.HTMLCanvasElement).prototype[key]
 			}
 			function getKnownPath(){
-				let ctx = dom.tzpCanvasPath.getContext('2d')
-				if (isDrawn) {return ctx} // we draw once per run, but call this for two tests
+				let canvas
+				if ('_nowindow' == source) {
+					let doc = document.implementation.createHTMLDocument('')
+					canvas = doc.createElement('canvas')
+					canvas.width = sizeW; canvas.height = sizeH
+				} else {
+					canvas = dom.tzpCanvasPath
+				}
+				let ctx = canvas.getContext('2d')
+				if ('' == source && isDrawn) {return ctx} // we draw once per run, but call this for two tests
 				ctx.fillStyle = 'rgba(255,255,255,255)'
 				ctx.beginPath()
 				ctx.rect(2,5,8,7)
@@ -775,10 +798,11 @@ const get_canvas_ispoint = (sizeW, sizeH) => new Promise(resolve => {
 		}
 	}
 
-	let oData = {'isPointInPath': {}, 'isPointInStroke': {}}, oErrors = {}
+	let oData = {}, oErrors = {}
+	oData['isPointInPath'+ source] = {}; oData['isPointInStroke'+ source] = {}
 	Promise.all([
-		known.createHashes(window, 0),
-		known.createHashes(window, 1),
+		known.createHashes(0, source),
+		known.createHashes(1, source),
 	]).then(function(res){
 		//console.log(oData)
 		//console.log(oErrors)
@@ -786,8 +810,8 @@ const get_canvas_ispoint = (sizeW, sizeH) => new Promise(resolve => {
 		let oRaw = {}
 		let oKnown = {
 			// AFAICT these are the same on every engine, every platform, every config?
-			'isPointInPath': ['db0e3f08'],
-			'isPointInStroke': ['a77e328a'],
+			'path': ['db0e3f08'],
+			'stroke': ['a77e328a'],
 		}
 		for (const k of Object.keys(oData)) {
 			//oCanvasInfo[k] = oData[k]
@@ -806,10 +830,11 @@ const get_canvas_ispoint = (sizeW, sizeH) => new Promise(resolve => {
 				let hash0 = mini(oData[k][0])
 				hash = mini(oData[k][1]) // always display a hash, make it the last one read
 				let isPersistent = hash0 == hash
+				let lookup = k.includes('Path') ? 'path' : 'stroke'
 				// only set notationExtra if tampered with
 				if (isPersistent) {
 					oRaw[k] = oData[k][0]
-					if (oKnown[k].includes(hash)) {
+					if (oKnown[lookup].includes(hash)) {
 						data = 'trustworthy'
 					} else {
 						notationExtra = ' [persistent]'
@@ -854,14 +879,12 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 		createHashes: function(runNo, source = ''){
 			let isDrawn = false // only draw once per run
 			let isDrawnSolid = false
-
 			let outputs = [
 				{
-					name: 'toBlob',
+					name: 'toBlob'+ source,
 					value: function(){
 						return new Promise(function(resolve, reject){
 							const METRIC = 'toBlob'+ source
-							if (undefined == oData[METRIC]) {oData[METRIC] = {}}
 							if (undefined !== oErrors[METRIC]) {return zErr} // if you erred once, don't bother with the 2nd test
 							try {
 								var timeout = window.setTimeout(function(){
@@ -899,11 +922,10 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 					}
 				},
 				{
-					name: 'toBlob_solid',
+					name: 'toBlob_solid'+ source,
 					value: function(){
 						return new Promise(function(resolve, reject){
 							const METRIC = 'toBlob_solid'+ source
-							if (undefined == oData[METRIC]) {oData[METRIC] = {}}
 							if (undefined !== oErrors[METRIC]) {return zErr}
 							try {
 								var timeout = window.setTimeout(function(){
@@ -941,10 +963,9 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 					}
 				},
 				{
-					name: 'toDataURL',
+					name: 'toDataURL'+ source,
 					value: function(){
 						let METRIC = 'toDataURL'+ source
-						if (undefined == oData[METRIC]) {oData[METRIC] = {}}
 						if (undefined !== oErrors[METRIC]) {return zErr}
 						try {
 							let data = getKnownTo().canvas.toDataURL()
@@ -960,10 +981,9 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 					}
 				},
 				{
-					name: 'toDataURL_solid',
+					name: 'toDataURL_solid'+ source,
 					value: function(){
 						let METRIC = 'toDataURL_solid'+ source
-						if (undefined == oData[METRIC]) {oData[METRIC] = {}}
 						if (undefined !== oErrors[METRIC]) {return zErr}
 						try {
 							let data = getKnownToSolid().canvas.toDataURL()
@@ -980,8 +1000,7 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 				},
 			];
 			function isSupported(output){
-				let key = output.name
-				if (key.includes('_solid')) {key = key.slice(0,-6)}
+				let key = output.name.includes('toBlob') ? 'toBlob' : 'toDataURL'
 				return !!(output.class? output.class: window.HTMLCanvasElement).prototype[key]
 			}
 			function getKnownTo(){
@@ -1063,7 +1082,8 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 
 	let solidPink = '224,33,138,255' // go Barbie!
 	let oData = {}, oErrors = {}
-	let doc, srcTo, srcToSolid
+	let aData = ['toBlob','toBlob_solid','toDataURL','toDataURL_solid']
+	aData.forEach(function(item){oData[item + source] = {}})
 
 	Promise.all([
 		known.createHashes(0, source),
@@ -1275,9 +1295,11 @@ const outputCanvas = () => new Promise(resolve => {
 
 	generate()
 	Promise.all([
-		get_canvas_copyto(sizeW, sizeH, pixelcount),
+		get_canvas_copyto(sizeW, sizeH),
 		get_canvas_getimage(sizeW, sizeH),
+		get_canvas_getimage(sizeW, sizeH, '_nowindow'),
 		get_canvas_ispoint(sizeW, sizeH),
+		get_canvas_ispoint(sizeW, sizeH, '_nowindow'),
 		get_canvas_to(sizeW, sizeH),
 		get_canvas_to(sizeW, sizeH, '_nowindow'),
 	]).then(function(res){
@@ -1337,23 +1359,21 @@ const outputCanvas = () => new Promise(resolve => {
 		}
 		// health hashes
 		let aHashes = [
-			'3508227d', // SPEC
+			'4c10ca74', // SPEC
 			/*{
-				"hash0": ["copyTo", "getImageData"],
+				"hash0": ["copyTo", "getImageData", "getImageData_nowindow"],
 				"hash1": ["toBlob", "toBlob_nowindow", "toDataURL", "toDataURL_nowindow"]
 			}*/
-			'b64c7697', // RFP
+			'597ece4e', // RFP
 			/*{
 				"n/a": ["copyTo"],
-				"per execution": ["getImageData", "toBlob", "toBlob_nowindow", "toDataURL", "toDataURL_nowindow"]
+				"per execution": [ everything else ]
 			}*/
 		]
 		let aLoop = ['image','solid']
 		aLoop.forEach(function(type){
 			let METRIC = 'canvas_consistency', hash = mini(oMatches[type])
 			if ('solid' == type) {METRIC += '_solid'}
-
-
 			if (isSmart) {
 				let isCanvasMatch = aHashes.includes(hash)
 				// make the notification clickable
