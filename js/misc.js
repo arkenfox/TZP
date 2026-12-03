@@ -1211,10 +1211,6 @@ function get_window_props(METRIC) {
 				+ addButton(18, METRIC +'_index', 'index')
 			sDetail[isScope][METRIC +'_sorted'] = isProps
 			sDetail[isScope][METRIC +'_index'] = oIndex
-			/* recored original order for analysis
-			btn += 
-			
-			//*/
 		} else {
 			btn += addButton(18, METRIC +'_original', 'original')
 		}
@@ -1302,11 +1298,24 @@ const outputMisc = () => new Promise(resolve => {
 	}
 	addBoth(18, 'error_message_fix', value,'', notation)
 
-	// ion/JIT shit (we should collect slider notations and make sure they're the same)
-	notation = isBB ? bb_slider_red : ''; value = isIonJIT
-	let data = 'string' == typeof isIonJIT ? zErr : ''
-	if (isBB && 'boolean' == typeof isIonJIT) {notation = isIonJIT ? bb_standard : bb_safer}
-	addBoth(18, 'ion_jit', isIonJIT, '', notation, data)
+	// ion/JIT: unstable on android: e.g. first page load vs pull to refresh
+		// gecko: true, false or an error string
+		// non-gecko: zNA
+	notation = isBB && 'android' !== isOS ? bb_slider_red : ''
+	let data = ''
+	value = isIonJIT
+	if (zNA !== isIonJIT && 'string' == typeof isIonJIT) {
+		// always record errors
+		data = zErr
+	} else if (zNA !== isIonJIT && 'android' == isOS) {
+		// gecko android is unstable | note non-gecko is already zNA
+		value = zNA + s99 +'[' + isIonJIT +']'+ sc // display both
+		data = zNA // record n/a
+	}
+	if (isBB && 'android' !== isOS && 'boolean' == typeof isIonJIT) {
+		notation = isIonJIT ? bb_standard : bb_safer
+	}
+	addBoth(18, 'ion_jit', value, '', notation, data)
 
 	Promise.all([
 		get_window_props('window_properties'),
