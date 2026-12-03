@@ -968,12 +968,9 @@ const get_isIonJIT = (METRIC) => new Promise(resolve => {
 	let is113 = CanvasRenderingContext2D.prototype.hasOwnProperty('reset')
 	if (!isGecko || !is113) {return resolve()}
 
-	// this seems to be unstable on my android
-		// page load = false (incorrect), then page reload = true (correct), 
-		// then close tab, try again we always seem to be true
-	// TRY: own promise right after isGecko (first thiung run)
-		// before any other functions/async run like voices, media devices etc
-		// result: seems to now be true on first load, false on pull to refresh
+	// this is unstable on my android
+		// e.g. page load = true (correct), then pull to refresh  = false
+		// for android we will test and display the results but record zNA
 
 	let t0 = nowFn()
 	// javascript.options.ion | javascript.options.baselinejit
@@ -1615,7 +1612,7 @@ const get_isAudioNoise = (id) => new Promise(resolve => {
 	function exit(string, noise) {
 		// string zErr, zErrTime, none .. or a noise FP
 		isDone = true
-		//console.log(performance.now() - t0, noise)
+		console.log(performance.now() - t0, noise)
 		log_perf(SECTP, 'isAudioNoise', t0,'', string)
 		// if zErr or timed out we should add an alert
 		if (zErr == string || zErrTime == string) {
@@ -2032,8 +2029,10 @@ function metricsShow(name, scope) {
 	} else if ('health_slider' == name) {
 		data = gData.health[scope+'_slider']
 		target = 'health_slider'
-		isComment = 'note: <code>ion_and/or_jit</code> only indicates that at least one of '
-			+'<code>ion</code> or <code>baselinejit</code> is as such'
+		if ('android' !== isOS) {
+			isComment = 'note: <code>ion_and/or_jit</code> only indicates that at least one of '
+				+'<code>ion</code> or <code>baselinejit</code> is as such'
+		}
 	} else if (zFP+'_metrics' == name) {
 		data = gData[zFP][scope+'_metrics']
 	} else if (aShowFormat.includes(name)) {
@@ -3313,7 +3312,7 @@ function outputSection(id, isResize = false) {
 		// force an initial delay regardless | moreso if it it's BB with font.vis
 		// e.g. some extensions can be slow to inject etc
 		// e.g. will help with resources such as XML/images etc
-		enforcedDelay = isFontDelay ? 3000 : (isFile && isGecko ? 0 : 1200)
+		enforcedDelay = isFontDelay ? 3000 : (isFile && isGecko ? 200 : 1200)
 	}
 	//if (gLoad) {enforcedDelay = 1200}
 	if (enforcedDelay > 0) {
@@ -3384,7 +3383,10 @@ function run_immediate() {
 			if (!isAllowKnown && !isUndefined || isUndefined && !isAllowUndefined) {
 				return
 			}
-		} else {
+		}
+		// recursion
+		get_isRecursion()
+		if (isGecko) {
 			// this can take 100+ms, but we have an enforced delay _and_ feature
 			// is the 2nd to last section to run
 			get_isArchWebGPU('isArchWebGPU')
@@ -3404,10 +3406,9 @@ function run_immediate() {
 		}
 		// set isProtoProxy on known engines
 		isProtoProxy = isUndefined ? false : true
+
 		// expand css, record stylesheet info
 		get_isStylesheet(7680)
-		// recursion
-		get_isRecursion()
 		// storage warm ups
 		get_isFileSystem('isFileSystem', true)
 		try {window.caches.keys()} catch(e) {}
