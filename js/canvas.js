@@ -1305,13 +1305,13 @@ const outputCanvas = () => new Promise(resolve => {
 	]).then(function(res){
 		//console.log(res)
 		let newobj = {}, tmpmatch = {}
-		let aSkip = ['copyTo','copyTo_solid','getImageData','getImageData_solid']
+		let aSkip = ['copyTo','getIma']
 		res.forEach(function(obj){
 			for (const k of Object.keys(obj).sort()) {
 				if (!k.includes('match')) {
 					// combine raw data returns
 					// skip randomized data such as getImageData/copyTo as its meaningless
-					if (!aSkip.includes(k)) {newobj[k] = obj[k]}
+					if (!aSkip.includes(k.slice(0,6))) {newobj[k] = obj[k]}
 				} else {
 					// group results
 					let value = obj[k], target = k.includes('solid') ? 'solid' : 'image'
