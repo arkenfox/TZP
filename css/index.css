@@ -369,7 +369,7 @@ tr td.border-top, div.border-top {
 #tbperf th {background-color: var(--bg99);}
 #tbblock th {background-color: var(--bg99);}
 
-.togA, .togP, #btnFS, /* android, perf, fullscreen element */
+.togA, .togKI, .togKP, .togKS, .togP, #btnFS, /* android, perf, fullscreen element */
 .togUA, .togUAD, .togAI, .togAW, .togMM,
 .togCS, .togFS, .togFSU, .togFG, .togL, .togS,
 .togTP, .togTA, .togTL, .togTT, .togTO {display: none;}
@@ -391,6 +391,9 @@ tr td.border-top, div.border-top {
 #tb7 td:first-child {color: var(--test7); font-weight: var(--testweight)}
 #tb8 td:first-child {color: var(--test8); font-weight: var(--testweight)}
 #tb9 td:first-child {color: var(--test9); font-weight: var(--testweight)}
+	#tb9 .togKI td:first-child {color: var(--test99); font-weight: normal;} /* canvas image */
+	#tb9 .togKP td:first-child {color: var(--test99); font-weight: normal;} /* canvas isPoint */
+	#tb9 .togKS td:first-child {color: var(--test99); font-weight: normal;} /* canvas solid */
 #tb10 td:first-child {color: var(--test10); font-weight: var(--testweight)}
 #tb11 td:first-child {color: var(--test11); font-weight: var(--testweight)}
 #tb12 td:first-child {color: var(--test12); font-weight: var(--testweight)}
