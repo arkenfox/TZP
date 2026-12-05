@@ -309,7 +309,8 @@ const get_canvas_copyto = (sizeW, sizeH, source ='') => new Promise(resolve => {
 					name: 'copyTo'+ source,
 					value: function(){
 						const METRIC = 'copyTo'+ source
-						if (undefined !== oErrors[METRIC]) {return zErr} // if you erred once, don't bother with the 2nd test
+						// don't retest on errors
+						if (undefined !== oErrors[METRIC]) {return zErr}
 						try {
 							if (undefined == window.VideoFrame) {throw 'undefined'}
 							if (runST) {foo++} // use runST to match other canvas
@@ -342,7 +343,8 @@ const get_canvas_copyto = (sizeW, sizeH, source ='') => new Promise(resolve => {
 					name: 'copyTo_solid'+ source,
 					value: function(){
 						const METRIC = 'copyTo_solid'+ source
-						if (undefined !== oErrors[METRIC]) {return zErr} // if you erred once, don't bother with the 2nd test
+						// don't retest on errors
+						if (undefined !== oErrors[METRIC]) {return zErr}
 						try {
 							if (runST) {foo++} // use runST to match other canvas
 							if (undefined == window.VideoFrame) {throw 'undefined'}
@@ -501,7 +503,8 @@ const get_canvas_getimage = (sizeW, sizeH, source = '') => new Promise(resolve =
 					name: 'getImageData'+ source,
 					value: function(){
 						const METRIC = 'getImageData'+ source
-						if (undefined !== oErrors[METRIC]) {return zErr} // if you erred once, don't bother with the 2nd test
+						// don't retest on errors
+						if (undefined !== oErrors[METRIC]) {return zErr}
 						try {
 							var context = getKnownGet()
 							let imageData = context.getImageData(0,0, sizeW, sizeH)
@@ -522,7 +525,10 @@ const get_canvas_getimage = (sizeW, sizeH, source = '') => new Promise(resolve =
 					name: 'getImageData_solid'+ source,
 					value: function(){
 						const METRIC = 'getImageData_solid'+ source
-						if (undefined !== oErrors[METRIC]) {return zErr} 
+						// we don't need multiple solid tests
+						if (source.length) {return zSKIP}
+						// don't retest on errors
+						if (undefined !== oErrors[METRIC]) {return zErr}
 						try {
 							var context = getKnownGetSolid()
 							let imageData = context.getImageData(0,0, sizeW, sizeH)
@@ -589,14 +595,7 @@ const get_canvas_getimage = (sizeW, sizeH, source = '') => new Promise(resolve =
 				return ctx
 			}
 			function getKnownGetSolid(){
-				let canvas
-				if ('_nowindow' == source) {
-					let doc = document.implementation.createHTMLDocument('')
-					canvas = doc.createElement('canvas')
-					canvas.width = sizeW; canvas.height = sizeH
-				} else {
-					canvas = dom.tzpCanvasGetSolid
-				}
+				let canvas = dom.tzpCanvasGetSolid
 				let ctx = canvas.getContext('2d')
 				ctx.fillStyle = 'rgba('+ oCanvasInfo.draw_solid +')'
 				ctx.fillRect(0, 0, sizeW, sizeH)
@@ -630,7 +629,9 @@ const get_canvas_getimage = (sizeW, sizeH, source = '') => new Promise(resolve =
 	}
 
 	let oData = {}, oErrors = {}, oRaw = {}
-	oData['getImageData'+ source] = {}; oData['getImageData_solid'+ source] = {}
+	oData['getImageData'+ source] = {}
+	if (!source.length) {oData['getImageData_solid'] = {}}
+
 	Promise.all([
 		known.createHashes(0, source),
 		known.createHashes(1, source),
@@ -697,7 +698,8 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 					name: 'isPointInPath'+ source,
 					value: function(){
 						const METRIC = 'isPointInPath'+ source
-						if (undefined !== oErrors[METRIC]) {return zErr} // if you erred once, don't bother with the 2nd test
+						// don't retest on errors
+						if (undefined !== oErrors[METRIC]) {return zErr}
 						try {
 							var context = getKnownPath()
 							var data = new Uint8Array(sizeW * sizeH)
@@ -724,6 +726,7 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 					name: 'isPointInStroke'+ source,
 					value: function(){
 						const METRIC = 'isPointInStroke'+ source
+						// don't retest on errors
 						if (undefined !== oErrors[METRIC]) {return zErr}
 						try {
 							let context = getKnownPath()
@@ -885,7 +888,8 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 					value: function(){
 						return new Promise(function(resolve, reject){
 							const METRIC = 'toBlob'+ source
-							if (undefined !== oErrors[METRIC]) {return zErr} // if you erred once, don't bother with the 2nd test
+							// don't retest on errors
+							if (undefined !== oErrors[METRIC]) {resolve(zErr)}
 							try {
 								var timeout = window.setTimeout(function(){
 									oErrors[METRIC] = zErrTime
@@ -926,8 +930,11 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 					value: function(){
 						return new Promise(function(resolve, reject){
 							const METRIC = 'toBlob_solid'+ source
-							if (undefined !== oErrors[METRIC]) {return zErr}
+							// don't retest on errors
+							if (undefined !== oErrors[METRIC]) {resolve(zErr)}
 							try {
+								// we don't nmeed multiple solid tests
+								if (source.length) {throw zSKIP}
 								var timeout = window.setTimeout(function(){
 									oErrors[METRIC] = zErrTime
 									resolve(zErrTime)
@@ -956,8 +963,12 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 									})
 								}
 							} catch(e) {
-								oErrors[METRIC] = e+''
-								resolve(zErr)
+								if (e+'' == zSKIP) {
+									resolve(zSKIP)
+								} else {
+									oErrors[METRIC] = e+''
+									resolve(zErr)
+								}
 							}
 						})
 					}
@@ -966,6 +977,7 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 					name: 'toDataURL'+ source,
 					value: function(){
 						let METRIC = 'toDataURL'+ source
+						// don't retest on errors
 						if (undefined !== oErrors[METRIC]) {return zErr}
 						try {
 							let data = getKnownTo().canvas.toDataURL()
@@ -984,6 +996,8 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 					name: 'toDataURL_solid'+ source,
 					value: function(){
 						let METRIC = 'toDataURL_solid'+ source
+						// we don't nmeed multiple solid tests
+						if (source.length) {return zSKIP}
 						if (undefined !== oErrors[METRIC]) {return zErr}
 						try {
 							let data = getKnownToSolid().canvas.toDataURL()
@@ -1038,16 +1052,9 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 				return ctx
 			}
 			function getKnownToSolid(){
-				let canvas
-				if ('_nowindow' == source) {
-					let doc = document.implementation.createHTMLDocument('')
-					canvas = doc.createElement('canvas')
-					canvas.width = sizeW; canvas.height = sizeH
-				} else {
-					canvas = dom.tzpCanvasToSolid
-				}
+				let canvas = dom.tzpCanvasToSolid
 				let ctx = canvas.getContext('2d')
-				if ('' == source && isDrawnSolid) {return ctx}
+				if (isDrawnSolid) {return ctx}
 				ctx.fillStyle = 'rgba('+ solidPink +')'
 				ctx.fillRect(0, 0, sizeW, sizeH)
 				isDrawnSolid = true
@@ -1082,26 +1089,28 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 
 	let solidPink = '224,33,138,255' // go Barbie!
 	let oData = {}, oErrors = {}
-	let aData = ['toBlob','toBlob_solid','toDataURL','toDataURL_solid']
+	let aData = ['toBlob','toDataURL']
+	if (!source.length) {aData.push('toBlob_solid','toDataURL_solid'); aData.sort()}
 	aData.forEach(function(item){oData[item + source] = {}})
 
 	Promise.all([
 		known.createHashes(0, source),
 		known.createHashes(1, source),
 	]).then(function(res){
+		//console.log(source)
 		//console.log(oData)
 		//console.log(oErrors)
 		//console.log(res)
 		let oRaw = {}, oInfo = {}
 			// changes to compression levels, libraries, library versions can all change hashes
-			// see FF96+ (1724331, 1737038), see library changes in 1910796, 1949947, 
+			// see FF96+ (1724331, 1737038), see library changes in 1910796, 1949947, 2017549
 		// ToDo: check grfx/hardware/compression configs
 		let oKnown = {
 			// comfirmed windows unless stated
 			// i do not know if these hashes cover all gecko results over all devices/hardware
 			// old-timey added if we drop min block version
 			'image': [
-				'e328ec8e', // FF152+ | my android
+				'e328ec8e', // 2017549 FF152+ | my android
 				'3afc375a', // FF96-151
 				'9da92bdd', // FF52-95
 				'96752b2f', // seamonkey140
@@ -1124,7 +1133,6 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 
 		for (const k of Object.keys(oData)) {
 			//oCanvasInfo[k] = oData[k] // oCanvasInfo is for pixel arrays, not base64
-
 			// if an error,. report that, else compare the two runs etc
 			let hash, data ='', notation = rfp_red, notationExtra = ''
 			if (undefined !== oErrors[k]) {
@@ -1143,10 +1151,11 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 				hash = mini(oData[k][1]) // always display a hash, make it the last one read
 				let isProxy = isProxyLie('HTMLCanvasElement.'+ k.replace('_solid','')),
 					isProxy2 = isProxyLie('HTMLCanvasElement.getContext')
+
 				// memorize per hash info
-				if (undefined == oInfo[hash]) {oInfo[hash] = check_png_info(oData[k][1])}
+				if (undefined == oCanvasInfo.PNG[hash]) {oCanvasInfo.PNG[hash] = check_png_info(oData[k][1])}
 				let isChunk = false
-				if (zErr !== oInfo[hash]) {
+				if (zErr !== oCanvasInfo.PNG[hash]) {
 					try {
 						// the nummer of chunks can vary per engine (or compression?)
 						// e.g. FF has 3, blink has 4 | cycle the chunks and check for a 'deBG'
@@ -1159,7 +1168,6 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 				let isPersistent = hash0 == hash
 				oRaw[k +'_match'] = isPersistent ? hash : 'per execution'
 				let lookup = k.includes('solid') ? 'solid' : 'image'
-
 				// only set notationExtra if tampered with
 				if (isPersistent) {
 					oRaw[k] = oData[k][0]
@@ -1168,7 +1176,7 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 					try {
 						// there can be more than one IDAT chunk
 						let tmpIDAT = {}
-						let src = oInfo[hash].chunks
+						let src = oCanvasInfo.PNG[hash].chunks
 						for (let i = 0; i < src.length; i++) {
 							if ('IDAT' == src[i].name) {tmpIDAT[i] = src[i]}
 						}
@@ -1204,12 +1212,6 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 				addBoth(9, 'canvas_'+ k, hash,'', notation, data)
 			}
 		}
-		// add oInfo
-		let tmpobj = {}
-		for (const k of Object.keys(oInfo).sort()) {tmpobj[k] = oInfo[k]}
-		sDetail[isScope]['canvas_png'] = tmpobj
-		addDisplay(9, 'canvas_png', addButton(9,'canvas_png','PNG'))
-		// out of here
 		return resolve(oRaw)
 	})
 })
@@ -1289,6 +1291,7 @@ const outputCanvas = () => new Promise(resolve => {
 			'drawn_solid_hash': mini(tmpSolid),
 			'height': sizeH,
 			'pixelcount': pixelcount,
+			'PNG': {},
 			'width': sizeW,
 		}
 	}
@@ -1327,6 +1330,11 @@ const outputCanvas = () => new Promise(resolve => {
 		// data
 		sDetail[isScope]['canvas_data'] = newobj
 		addDisplay(9, 'canvas_data', addButton(9,'canvas_data','data'))
+		// PNG data
+		let tmpobj = {}
+		for (const k of Object.keys(oCanvasInfo.PNG).sort()) {tmpobj[k] = oCanvasInfo.PNG[k]}
+		sDetail[isScope]['canvas_png'] = tmpobj
+		addDisplay(9, 'canvas_png', addButton(9,'canvas_png','PNG'))
 
 		// groups: consistency FP
 			// trustworthy and per execution items contain all the entropy we need but
@@ -1358,24 +1366,21 @@ const outputCanvas = () => new Promise(resolve => {
 			for (const h of Object.keys(tmpmatch[t]).sort()) {oMatches[t][h] = tmpmatch[t][h]}
 		}
 		// health hashes
-		let aHashes = [
-			'4c10ca74', // SPEC
-			/*{
-				"hash0": ["copyTo", "getImageData", "getImageData_nowindow"],
-				"hash1": ["toBlob", "toBlob_nowindow", "toDataURL", "toDataURL_nowindow"]
-			}*/
-			'597ece4e', // RFP
-			/*{
-				"n/a": ["copyTo"],
-				"per execution": [ everything else ]
-			}*/
-		]
-		let aLoop = ['image','solid']
-		aLoop.forEach(function(type){
+		let oHashes = {
+			'image': [
+				'4c10ca74', // SPEC
+				'597ece4e', // RFP {"n/a": ["copyTo"], "per execution": [ everything else ]}
+			],
+			'solid': [
+				'39205869', // SPEC
+				'597ece4e', // RFP {"n/a": ["copyTo"], "per execution": [ everything else ]}
+			]
+		}
+		for (const type of Object.keys(oHashes)) {
 			let METRIC = 'canvas_consistency', hash = mini(oMatches[type])
 			if ('solid' == type) {METRIC += '_solid'}
 			if (isSmart) {
-				let isCanvasMatch = aHashes.includes(hash)
+				let isCanvasMatch = oHashes[type].includes(hash)
 				// make the notification clickable
 				//sDetail[isScope][METRIC] = oMatches[type]
 				let btncolor = isCanvasMatch ? 'good' : 'bad'
@@ -1385,9 +1390,11 @@ const outputCanvas = () => new Promise(resolve => {
 			} else {
 				addBoth(9, METRIC, hash, addButton(9, METRIC),'', oMatches[type])
 			}
-		})
+		}
 		return resolve()
 	})
 })
 
 countJS(9)
+
+
