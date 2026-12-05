@@ -827,12 +827,15 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 					if (!window.CanvasRenderingContext2D.prototype.hasOwnProperty(k)) {hash = zNA; data =''}
 				}
 				oRaw[k] = hash
+				oRaw[k +'_match'] = zNA == hash ? hash : zErr
 			} else {
 				// persistent or per execution || no errors so we must have two results
 					// tidy oRaw as we go since we've hashed results
 				let hash0 = mini(oData[k][0])
 				hash = mini(oData[k][1]) // always display a hash, make it the last one read
 				let isPersistent = hash0 == hash
+				oRaw[k +'_match'] = isPersistent ? hash : 'per execution'
+
 				let lookup = k.includes('Path') ? 'path' : 'stroke'
 				// only set notationExtra if tampered with
 				if (isPersistent) {
@@ -1317,7 +1320,8 @@ const outputCanvas = () => new Promise(resolve => {
 					if (!aSkip.includes(k.slice(0,6))) {newobj[k] = obj[k]}
 				} else {
 					// group results
-					let value = obj[k], target = k.includes('solid') ? 'solid' : 'image'
+					let value = obj[k]
+					let target = k.includes('solid') ? 'solid' : (k.includes('Point') ? 'isPoint' : 'image')
 					if (undefined == tmpmatch[target]) {tmpmatch[target] = {}}
 					if (undefined == tmpmatch[target][value]) {tmpmatch[target][value] = []}
 					let key = k.split('_')[0] // base key
@@ -1328,7 +1332,9 @@ const outputCanvas = () => new Promise(resolve => {
 			}
 		})
 		// data
-		sDetail[isScope]['canvas_data'] = newobj
+		let dataobj = {}
+		for (const k of Object.keys(newobj).sort()) {dataobj[k] = newobj[k]} // sort into final obj
+		sDetail[isScope]['canvas_data'] = dataobj
 		addDisplay(9, 'canvas_data', addButton(9,'canvas_data','data'))
 		// PNG data
 		let tmpobj = {}
@@ -1371,14 +1377,18 @@ const outputCanvas = () => new Promise(resolve => {
 				'4c10ca74', // SPEC
 				'597ece4e', // RFP {"n/a": ["copyTo"], "per execution": [ everything else ]}
 			],
+			'isPoint': [
+				'5126376c', // SPEC
+				'b3116ac5', // RFP {"hash0": [ eevrything ]}
+			],
 			'solid': [
 				'39205869', // SPEC
-				'597ece4e', // RFP {"n/a": ["copyTo"], "per execution": [ everything else ]}
+				'0e31258f', // RFP {"n/a": ["copyTo"], "per execution": [ everything else ]}
 			]
 		}
 		for (const type of Object.keys(oHashes)) {
 			let METRIC = 'canvas_consistency', hash = mini(oMatches[type])
-			if ('solid' == type) {METRIC += '_solid'}
+			if ('image' !== type) {METRIC += '_' + type}
 			if (isSmart) {
 				let isCanvasMatch = oHashes[type].includes(hash)
 				// make the notification clickable
@@ -1396,5 +1406,3 @@ const outputCanvas = () => new Promise(resolve => {
 })
 
 countJS(9)
-
-
