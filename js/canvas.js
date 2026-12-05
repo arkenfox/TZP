@@ -1104,7 +1104,7 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 		//console.log(oData)
 		//console.log(oErrors)
 		//console.log(res)
-		let oRaw = {}, oInfo = {}
+		let oRaw = {}
 			// changes to compression levels, libraries, library versions can all change hashes
 			// see FF96+ (1724331, 1737038), see library changes in 1910796, 1949947, 2017549
 		// ToDo: check grfx/hardware/compression configs
@@ -1160,9 +1160,9 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 				let isChunk = false
 				if (zErr !== oCanvasInfo.PNG[hash]) {
 					try {
-						// the nummer of chunks can vary per engine (or compression?)
+						// the number of chunks can vary per engine (or compression?)
 						// e.g. FF has 3, blink has 4 | cycle the chunks and check for a 'deBG'
-						let chunkdata = oInfo[hash].chunks
+						let chunkdata = oCanvasInfo.PNG[hash].chunks
 						for (const key of Object.keys(chunkdata)) {
 							if ('deBG' == chunkdata[key].name) {isChunk = true}
 						}
