@@ -1241,7 +1241,8 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 						notationExtra = '[persistent'+ (isChunk ? ' | deBG' : '') +']'
 						// FPP happens on top of extension tampering, so we need to check
 						// the underlying IDAT data is a known value
-						if (isChunk) {
+						// don't allow BB to pass if FPP
+						if (isFPPFallback && isChunk) {
 							if (isGecko && !isProxy && oIDAT[lookup].includes(IDAThash)) {
 								notation = fpp_green // underlying data not changed, has chunks, !isProxy
 								data += ' | FPP'
