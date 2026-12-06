@@ -20,7 +20,7 @@ function check_canvas_info(dataname, testNo, hash) {
 	// otherwise return true/false if it matches RFP
 	//console.log(dataname, testNo, 'analysis')
 	let dataDrawn = oCanvasInfo[lookupname]
-	let data = oCanvasInfo[dataname][testNo]
+	let data = oCanvasInfo['rnd_results'][dataname][testNo]
 
 	// run2 otherwise return if RFP-like and create strings
 	let aDrawn = [], aRead = [], indexChanged = []
@@ -54,7 +54,7 @@ function check_canvas_info(dataname, testNo, hash) {
 		}
 	}
 	// stealth check: anything in changed not in font
-		// to test stealth change cnvas blocker to input = protected part of canmvas API
+		// to test stealth change canvas blocker to input = protected part of canmvas API
 	let indexFont = oCanvasInfo.draw_font
 	let aNotInFonts = indexChanged.filter(x => !indexFont.includes(x))
 	let isFontStealth = aNotInFonts.length == 0
@@ -455,13 +455,15 @@ const get_canvas_copyto = (sizeW, sizeH, source ='') => new Promise(resolve => {
 		//console.log(m, res)
 
 		for (const k of Object.keys(oData)) {
-			oCanvasInfo[k] = oData[k]
-			// if an error,. report that, else compare the two runs etc
+			oCanvasInfo['rnd_results'][k] = oData[k]
+
+			// if an error, report that, else compare the two runs etc
 			let hash, data ='', notation = rfp_red, notationExtra = ''
 			if (undefined !== oErrors[k]) {
 				hash = oErrors[k]; oRaw[k] = hash
 				oRaw[k +'_match'] = zNA == hash ? hash : zErr
-				if (zNA == hash) {notation = '     '+ rfp_green} // align RFP notation, pad with spaces
+				let spaces = k.includes('_solid') ? '     ' : '' // align RFP notation if solid
+				if (zNA == hash) {notation = spaces + rfp_green}
 				addBoth(9, 'canvas_'+ k, hash,'', notation, (zNA == hash ? '' : zErrLog)) // don't log zNA as errors
 			} else {
 				// persistent or per execution || no errors so we muct have two results
@@ -486,13 +488,8 @@ const get_canvas_copyto = (sizeW, sizeH, source ='') => new Promise(resolve => {
 						for (const j of Object.keys(oData[k])) {oRaw[k]['test' + j] = oData[k][j]}
 						notationExtra = ' [per execution]'
 						// copyTo has no RFP protection except disabling VideoFrame
-						/*
-						if (isRFP) {
-							notation = rfp_green // meets rfp stats, no lies
-						}
-						*/
 					}
-					data = 'protected | ' + (isPersistent ? 'persistent' : 'per execution')
+					data = isPersistent ? 'persistent' : 'per execution'
 					notationExtra += ' '+ oCheck.notation
 					if (isGecko && rfp_green == notation) {data += ' | RFP'} else {data += ' | '+ oCheck.fp}
 				}
@@ -532,11 +529,12 @@ const get_canvas_getimage = (sizeW, sizeH, source = '') => new Promise(resolve =
 				},
 				{
 					class: window.CanvasRenderingContext2D,
-					name: 'getImageData_solid'+ source,
+					name: 'getImageData_solid'+ (isDoc ? '' : source),
 					value: function(){
-						const METRIC = 'getImageData_solid'+ source
+						// we don't need a source string for solids, we only do one test
+						const METRIC = 'getImageData_solid'+ (isDoc ? '' : source)
 						// we don't need multiple solid tests
-						if (source.length) {return zSKIP}
+						if (!isDoc) {return zSKIP}
 						// don't retest on errors
 						if (undefined !== oErrors[METRIC]) {return zErr}
 						try {
@@ -638,15 +636,15 @@ const get_canvas_getimage = (sizeW, sizeH, source = '') => new Promise(resolve =
 		}
 	}
 
-	let oData = {}, oErrors = {}, oRaw = {}
+	let oData = {}, oErrors = {}, oRaw = {}, isDoc = '_doc' == source
 	oData['getImageData'+ source] = {}
-	if (!source.length) {oData['getImageData_solid'] = {}}
+	if (isDoc) {oData['getImageData_solid'] = {}}
 
 	Promise.all([
 		known.createHashes(0, source),
 		known.createHashes(1, source),
 	]).then(function(res){
-		let m = 'getImageData'+ source
+		//let m = 'getImageData'+ source
 		//console.log(m, oData)
 		//console.log(m, oErrors)
 		//console.log(m, res)
@@ -655,12 +653,21 @@ const get_canvas_getimage = (sizeW, sizeH, source = '') => new Promise(resolve =
 		// all white: e.g. perps setting false for privacy.resistFingerprinting.randomDataOnCanvasExtract
 			// this pref was removed in FF134, but some extensions still do this
 		for (const k of Object.keys(oData)) {
-			oCanvasInfo[k] = oData[k]
-			// if an error,. report that, else compare the two runs etc
+			oCanvasInfo['rnd_results'][k] = oData[k]
+			let isSolidTest = k.includes('_solid')
+			let metric = 'canvas_'+ k
+
+			// if an error, report that, else compare the two runs etc
 			let hash, data ='', notation = rfp_red, notationExtra = ''
 			if (undefined !== oErrors[k]) {
 				hash = oErrors[k]; oRaw[k] = hash; oRaw[k +'_match'] = zErr
-				addBoth(9, 'canvas_'+ k, hash,'', notation, zErrLog)
+				log_error(9, metric, hash)
+				addDisplay(9, metric, hash,'', notation)
+				if (isSolidTest) {
+					addData(9, metric, zErr)
+				} else {
+					oCanvasInfo.summary['getImageData'][k] = {'health': notation, 'result': zErr}
+				}
 			} else {
 				// persistent or per execution || no errors so we muct have two results
 					// tidy oRaw as we go since we've hashed results
@@ -688,12 +695,17 @@ const get_canvas_getimage = (sizeW, sizeH, source = '') => new Promise(resolve =
 							notation = rfp_green // meets rfp stats, no lies
 						}
 					}
-					data = 'protected | ' + (isPersistent ? 'persistent' : 'per execution')
+					data = isPersistent ? 'persistent' : 'per execution'
 					notationExtra += ' '+ oCheck.notation
 					if (isGecko && rfp_green == notation) {data += ' | RFP'} else {data += ' | '+ oCheck.fp}
 				}
-				addDisplay(9, 'canvas_'+ k +'_note', s99 + notationExtra + sc)
-				addBoth(9, 'canvas_'+ k, hash,'', notation, data)
+				addDisplay(9, metric +'_note', s99 + notationExtra + sc)
+				if (isSolidTest) {
+					addBoth(9, metric, hash,'', notation, data)
+				} else {
+					addDisplay(9, metric, hash,'', notation)
+					oCanvasInfo.summary['getImageData'][k] = {'health': notation, 'result': data}
+				}
 			}
 		}
 		return resolve(oRaw)
@@ -813,7 +825,7 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 		}
 	}
 
-	let oData = {}, oErrors = {}
+	let oData = {}, oErrors = {}, isDoc = '_doc' == source
 	oData['isPointInPath'+ source] = {}; oData['isPointInStroke'+ source] = {}
 	Promise.all([
 		known.createHashes(0, source),
@@ -831,17 +843,20 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 			'stroke': ['a77e328a'],
 		}
 		for (const k of Object.keys(oData)) {
-			//oCanvasInfo[k] = oData[k]
+			let metric = 'canvas_'+ k
+			let summarymetric = k.includes('Path') ? 'isPointInPath' : 'isPointInStroke'
+
 			// if an error,. report that, else compare the tfwo runs etc
 			let hash, data ='', notation = rfp_red, notationExtra = ''
 			if (undefined !== oErrors[k]) {
-				hash = oErrors[k]; data = zErrLog
+				hash = oErrors[k]; data = zErr
 				// cleanup support: e.g. servo
 				if (zNA == hash) {
 					if (!window.CanvasRenderingContext2D.prototype.hasOwnProperty(k)) {hash = zNA; data =''}
 				}
+				if (zNA !== hash) {log_error(9, metric, hash)}
 				oRaw[k] = hash
-				oRaw[k +'_match'] = zNA == hash ? hash : zErr
+				oRaw[k +'_match'] = zNA == hash ? hash : data
 			} else {
 				// persistent or per execution || no errors so we must have two results
 					// tidy oRaw as we go since we've hashed results
@@ -868,12 +883,13 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 				}
 				// notationExtra is only set if tampered with
 				if (notationExtra.length) {
-					data = 'protected | ' + (isPersistent ? 'persistent' : 'per execution')
+					data = isPersistent ? 'persistent' : 'per execution'
 					if (isGecko && rfp_green == notation) {data += ' | RFP'}
-					addDisplay(9, 'canvas_'+ k +'_note', s99 + notationExtra + sc)
+					addDisplay(9, metric +'_note', s99 + notationExtra + sc)
 				}
 			}
-			addBoth(9, 'canvas_'+ k, hash,'', notation, data)
+			addDisplay(9, metric, hash,'', notation)
+			oCanvasInfo.summary[summarymetric][k] = {'health': notation, 'result': ('' == data ? hash : data)}
 		}
 		return resolve(oRaw)
 	})
@@ -943,15 +959,16 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 					}
 				},
 				{
-					name: 'toBlob_solid'+ source,
+					name: 'toBlob_solid'+ (isDoc ? '' : source),
 					value: function(){
 						return new Promise(function(resolve, reject){
-							const METRIC = 'toBlob_solid'+ source
+							// we don't need a source string for solids, we only do one test
+							const METRIC = 'toBlob_solid'+ (isDoc ? '' : source)
 							// don't retest on errors
 							if (undefined !== oErrors[METRIC]) {resolve(zErr)}
 							try {
-								// we don't nmeed multiple solid tests
-								if (source.length) {throw zSKIP}
+								// we don't need multiple solid tests
+								if (!isDoc) {throw zSKIP}
 								var timeout = window.setTimeout(function(){
 									oErrors[METRIC] = zErrTime
 									resolve(zErrTime)
@@ -1010,11 +1027,12 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 					}
 				},
 				{
-					name: 'toDataURL_solid'+ source,
+					name: 'toDataURL_solid'+ (isDoc ? '' : source),
 					value: function(){
-						let METRIC = 'toDataURL_solid'+ source
-						// we don't nmeed multiple solid tests
-						if (source.length) {return zSKIP}
+						// we don't need a source string for solids, we only do one test
+						let METRIC = 'toDataURL_solid'+ (isDoc ? '' : source)
+						// we don't need multiple solid tests
+						if (!isDoc) {return zSKIP}
 						if (undefined !== oErrors[METRIC]) {return zErr}
 						try {
 							let data = getKnownToSolid().canvas.toDataURL()
@@ -1106,9 +1124,10 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 
 	let solidPink = '224,33,138,255' // go Barbie!
 	let oData = {}, oErrors = {}
-	let aData = ['toBlob','toDataURL']
-	if (!source.length) {aData.push('toBlob_solid','toDataURL_solid'); aData.sort()}
-	aData.forEach(function(item){oData[item + source] = {}})
+	let aData = ['toBlob'+ source,'toDataURL'+ source]
+	let isDoc = '_doc' == source
+	if (isDoc) {aData.push('toBlob_solid','toDataURL_solid'); aData.sort()}
+	aData.forEach(function(item){oData[item] = {}})
 
 	Promise.all([
 		known.createHashes(0, source),
@@ -1150,12 +1169,20 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 		}
 
 		for (const k of Object.keys(oData)) {
-			//oCanvasInfo[k] = oData[k] // oCanvasInfo is for pixel arrays, not base64
+			let isSolidTest = k.includes('_solid')
+			let metric = 'canvas_'+ k
+			let summarymetric = k.includes('Blob') ? 'toBlob' : 'toDataURL'
+
 			// if an error,. report that, else compare the two runs etc
 			let hash, data ='', notation = rfp_red, notationExtra = ''
 			if (undefined !== oErrors[k]) {
 				hash = oErrors[k]; oRaw[k] = hash; oRaw[k +'_match'] = zErr
-				addBoth(9, 'canvas_'+ k, hash,'', notation, zErrLog)
+				log_error(9, metric, hash)
+				if (isSolidTest) {
+					addData(9, metric, zErr)
+				} else {
+					oCanvasInfo.summary[summarymetric][k] = {'health': notation, 'result': zErr}
+				}
 			} else {
 				// ToDo: we need a better way to distinguish
 					// "protected | whatever | deBG" <-- that doesn't tell me in non-Gecko if pixels were also randomized
@@ -1210,7 +1237,7 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 					}
 					if (isBraveSmart || isChunk || isGecko && !oKnown[lookup].includes(hash)) {
 						if (isBraveSmart) {log_debug(9, 'canvas_'+ k +'_ignored', hash)}
-						data = 'protected | persistent'+ (isChunk ? ' | deBG' : '')
+						data = 'persistent'+ (isChunk ? ' | deBG' : '')
 						notationExtra = '[persistent'+ (isChunk ? ' | deBG' : '') +']'
 						// FPP happens on top of extension tampering, so we need to check
 						// the underlying IDAT data is a known value
@@ -1226,13 +1253,18 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 				} else {
 					oRaw[k] = {}
 					for (const j of Object.keys(oData[k])) {oRaw[k]['test' + j] = oData[k][j]}
-					data = 'protected | per execution'+ (isChunk ? ' | deBG' : '')
+					data = 'per execution'+ (isChunk ? ' | deBG' : '')
 					notationExtra = '[per execution'+ (isChunk ? ' | deBG' : '') +']'
 					notation = check(oData[k][1]) ? rfp_green : rfp_red
 					if (rfp_green == notation) {data += ' | RFP'}
 				}
-				addDisplay(9, 'canvas_'+ k +'_note', s99 + notationExtra + sc)
-				addBoth(9, 'canvas_'+ k, hash,'', notation, data)
+				addDisplay(9, metric +'_note', s99 + notationExtra + sc)
+				if (isSolidTest) {
+					addBoth(9, metric, hash,'', notation, data)
+				} else {
+					addDisplay(9, metric, hash,'', notation)
+					oCanvasInfo.summary[summarymetric][k] = {'health': notation, 'result': ('' == data ? hash : data)}
+				}
 			}
 		}
 		return resolve(oRaw)
@@ -1318,6 +1350,14 @@ const outputCanvas = () => new Promise(resolve => {
 			'height': sizeH,
 			'pixelcount': pixelcount,
 			'png': [], // data per section run
+			'summary': {
+				'getImageData': {},
+				'isPointInPath': {},
+				'isPointInStroke': {},
+				'toBlob': {},
+				'toDataURL': {},
+			},
+			'rnd_results': {}, // nice to be able to look these up
 			'width': sizeW,
 		}
 	}
@@ -1325,11 +1365,11 @@ const outputCanvas = () => new Promise(resolve => {
 	generate()
 	Promise.all([
 		get_canvas_copyto(sizeW, sizeH),
-		get_canvas_getimage(sizeW, sizeH),
+		get_canvas_getimage(sizeW, sizeH, '_doc'),
 		get_canvas_getimage(sizeW, sizeH, '_nowindow'),
-		get_canvas_ispoint(sizeW, sizeH),
+		get_canvas_ispoint(sizeW, sizeH, '_doc'),
 		get_canvas_ispoint(sizeW, sizeH, '_nowindow'),
-		get_canvas_to(sizeW, sizeH),
+		get_canvas_to(sizeW, sizeH, '_doc'),
 		get_canvas_to(sizeW, sizeH, '_nowindow'),
 	]).then(function(res){
 		//console.log(res)
@@ -1368,6 +1408,32 @@ const outputCanvas = () => new Promise(resolve => {
 			sDetail[isScope]['canvas_png'] = tmpobj
 			addDisplay(9, 'canvas_png', addButton(9,'canvas_png','PNG'))
 		}
+		// summaries
+		for (const k of Object.keys(oCanvasInfo.summary)) {
+			let metric = 'canvas_'+ k
+			let fpdata = {}, setRes = new Set(), countSuccess = 0, notation ='', value
+			for (const j of Object.keys(oCanvasInfo.summary[k]).sort()) {
+				let key = j.split('_')[1]
+				value = oCanvasInfo.summary[k][j].result
+				setRes.add(value); fpdata[key] = value
+				sDetail[isScope].lookup['canvas_'+ j] = value
+				let health = oCanvasInfo.summary[k][j].health
+				if (health.includes(tick)) {countSuccess++}
+			}
+			let countTotal = Object.keys(oCanvasInfo.summary[k]).length
+			notation = (countSuccess == countTotal ? sg : sb) +'['+ countSuccess +'/'+ countTotal +']'+ sc
+
+			if (1 == setRes.size) {
+				// strip RFP/FPP from summary display
+				let display = value.replace(' | FPP', '')
+				display = display.replace(' | RFP', '')
+				addBoth(9, metric, display,'', notation, value)
+			} else {
+				addData(9, metric, fpdata, mini(fpdata))
+				addDisplay(9, metric, 'mixed','', notation)
+			}
+		}
+
 		// groups: consistency FP
 			// trustworthy and per execution items contain all the entropy we need but
 			// persistent tampered items lack FP info to draw this distinction
