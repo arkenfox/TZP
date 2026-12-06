@@ -805,7 +805,7 @@
 			<div class="nav-right"><a name="canvasd"></a></div></div>
 		</th></tr></thead>
 		<tr><td colspan="2" class="intro"><span class="normal no_color">These tests are checking for
-			protection, not entropy.<span id="basiccanvas"></span> [ R ] denotes random canvas per run.</span></td></tr>
+			protection, not entropy.<span id="basiccanvas"></span> [ R ] denotes random canvas per section run.</span></td></tr>
 		<tr><td colspan="2" class="secthash">
 			<div class="btn-left"><span class="btn9 btn" onClick="outputSection(9)">[ re-run ]</span></div>
 			<span class="c" id="canvashash"></span>
@@ -818,34 +818,42 @@
 			<span class="c spaces" id="canvas_copyTo"></span> <span class="c" id="canvas_copyTo_note"></span>
 			<div class="btn-right s99"><span id="labelKI" class="btn btnright" onClick="togglerows('KI','btn')">[+]</span></div>
 			</td></tr>
+		<!--getImageData-->
 		<tr><td><a class="blue" href="tests/canvasnoise.html" target="blank">[PoC]</a>
-			&nbsp; <span class="s99">[ R ]</span> &nbsp; getImageData</td><td class="mono">
-			<span class="c" id="canvas_getImageData"></span> <span class="c" id="canvas_getImageData_note"></span></td></tr>
-		<tr class="togKI"><td><span class="s99">[ R ]</span> &nbsp; [no window] ^</td><td class="mono">
+			&nbsp; <span class="s99">[ R ]</span> &nbsp; getImageData</td><td class="c mono" id="canvas_getImageData"></td></tr>
+		<tr class="togKI"><td>[document] ^</td><td class="mono">
+			<span class="c" id="canvas_getImageData_doc"></span> <span class="c" id="canvas_getImageData_doc_note"></span></td></tr>
+		<tr class="togKI"><td>[no window] ^</td><td class="mono">
 			<span class="c" id="canvas_getImageData_nowindow"></span> <span class="c" id="canvas_getImageData_nowindow_note"></span></td></tr>
-		<tr><td>offscreen</td><td class="mono">
-			<span class="c" id="canvas_offscreen"></span> <span class="c" id="canvas_offscreen_note"></span></td></tr>
-		<tr><td>readPixels</td><td class="mono">
-			<span class="c" id="canvas_readPixels"></span> <span class="c" id="canvas_readPixels_note"></span></td></tr>
-		<tr><td>toBlob</td><td class="mono">
-			<span class="c" id="canvas_toBlob"></span> <span class="c" id="canvas_toBlob_note"></span></td></tr>
+		<tr><td>offscreen</td><td class="c mono" id="canvas_offscreen"></td></tr>
+		<tr><td>readPixels</td><td class="c mono" id="canvas_readPixels"></td></tr>
+		<!--toblob-->
+		<tr><td>toBlob</td><td class="c mono" id="canvas_toBlob"></td></tr>
+		<tr class="togKI"><td>[document] ^</td><td class="mono">
+			<span class="c" id="canvas_toBlob_doc"></span> <span class="c" id="canvas_toBlob_doc_note"></span></td></tr>
 		<tr class="togKI"><td>[no window] ^</td><td class="mono">
 			<span class="c" id="canvas_toBlob_nowindow"></span> <span class="c" id="canvas_toBlob_nowindow_note"></span></td></tr>
-		<tr><td>toDataURL</td><td class="mono">
-			<span class="c" id="canvas_toDataURL"></span> <span class="c" id="canvas_toDataURL_note"></span></td></tr>
+		<!--todataurl-->
+		<tr><td>toDataURL</td><td class="c mono" id="canvas_toDataURL"></td></tr>
+		<tr class="togKI"><td>[no window] ^</td><td class="mono">
+			<span class="c" id="canvas_toDataURL_doc"></span> <span class="c" id="canvas_toDataURL_doc_note"></span></td></tr>
 		<tr class="togKI"><td>[no window] ^</td><td class="mono">
 			<span class="c" id="canvas_toDataURL_nowindow"></span> <span class="c" id="canvas_toDataURL_nowindow_note"></span></td></tr>
 		<!--isPoint-->
 		<tr><td>consistency</td><td class="mono border-top">
 			<span class="c" id="canvas_consistency_isPoint"></span><div class="btn-right s99">isPoint</div></td></tr>
+
 		<tr><td>isPointInPath</td><td class="mono">
-			<span class="c" id="canvas_isPointInPath"></span> <span class="c" id="canvas_isPointInPath_note"></span>
+			<span class="c" id="canvas_isPointInPath"></span>
 			<div class="btn-right s99"><span id="labelKP" class="btn btnright" onClick="togglerows('KP','btn')">[+]</span></div>
 			</td></tr>
+		<tr class="togKP"><td>[document] ^</td><td class="mono">
+			<span class="c" id="canvas_isPointInPath_doc"></span> <span class="c" id="canvas_isPointInPath_doc_note"></span></td></tr>
 		<tr class="togKP"><td>[no window] ^</td><td class="mono">
 			<span class="c" id="canvas_isPointInPath_nowindow"></span> <span class="c" id="canvas_isPointInPath_nowindow_note"></span></td></tr>
-		<tr><td>isPointInStroke</td><td class="mono">
-			<span class="c" id="canvas_isPointInStroke"></span> <span class="c" id="canvas_isPointInStroke_note"></span></td></tr>
+		<tr><td>isPointInStroke</td><td class="c mono" id="canvas_isPointInStroke"></td></tr>
+		<tr class="togKP"><td>[document] ^</td><td class="mono">
+			<span class="c" id="canvas_isPointInStroke_doc"></span> <span class="c" id="canvas_isPointInStroke_doc_note"></span></td></tr>
 		<tr class="togKP"><td>[no window] ^</td><td class="mono">
 			<span class="c" id="canvas_isPointInStroke_nowindow"></span> <span class="c" id="canvas_isPointInStroke_nowindow_note"></span></td></tr>
 		<!--solid-->
