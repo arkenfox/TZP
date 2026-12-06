@@ -1355,7 +1355,7 @@ function get_isVer(METRIC) {
 	//console.log('isVer start', t0)
 
 	isVer = cascade()
-	if (163 == isVer) {isVerExtra = '+'} else if (152 == isVer) {isVerExtra = ' or lower'}
+	if (164 == isVer) {isVerExtra = '+'} else if (152 == isVer) {isVerExtra = ' or lower'}
 	log_perf(SECTG, METRIC, t0,'', isVer + isVerExtra)
 	// gecko block mode
 	isBlock = isVer < isBlockMin
@@ -1371,10 +1371,12 @@ function get_isVer(METRIC) {
 		try {
 			// old-timey check(s): avoid false postives: must be 140 or higher
 			let isCascade	= false
-			try {if (HTMLAreaElement.prototype.hasOwnProperty('hreflang')) (isCascade = true)} catch(e) {} // 2039500 153 or higher
+			try {if (HTMLAreaElement.prototype.hasOwnProperty('hreflang')) isCascade = true} catch(e) {} // 2039500 153 or higher
 			if (!isCascade) return 152
 
 			// now cascade
+			try {
+				if (CSSStyleProperties.prototype.hasOwnProperty('-webkit-box-decoration-break')) return 164} catch(e) {} // 1962618
 			try {
 				let n = 0
 				let test = {__proto__: Iterator.prototype,
@@ -1612,7 +1614,7 @@ const get_isAudioNoise = (id) => new Promise(resolve => {
 	function exit(string, noise) {
 		// string zErr, zErrTime, none .. or a noise FP
 		isDone = true
-		console.log(performance.now() - t0, noise)
+		//console.log(performance.now() - t0, noise)
 		log_perf(SECTP, 'isAudioNoise', t0,'', string)
 		// if zErr or timed out we should add an alert
 		if (zErr == string || zErrTime == string) {
@@ -2002,7 +2004,7 @@ function metricsShow(name, scope) {
 	if (isGecko & isSmart) {
 		// atm this is pretty much limited to:
 			// health, health_slider, pixels_match, timezone_offsets_data, fonts_detected
-			// timing_precision_data
+			// timing_precision_data, canvas_consistency*
 		try {
 			let btn = dom[scope+name]
 			if (undefined == btn) {btn = dom[name]}

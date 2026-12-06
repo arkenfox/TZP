@@ -220,7 +220,7 @@ function outputVersion() {
 		if (debug.length) {dom.debug.innerHTML = debug.join("<br>")}
 	}
 
-	let countTZP = 0, expectTZP = 122, maxVer = 163, oTZP = {}, oResults = {}
+	let countTZP = 0, expectTZP = 123, maxVer = 164, oTZP = {}, oResults = {}
 	let is144 = 'undefined' === typeof CSS2Properties
 
 	function run_tzp() {
@@ -288,10 +288,17 @@ function outputVersion() {
 function testperf() {
 	let tStart = performance.now(), testversion
 	// code here
-
+	
 	let tEnd = performance.now()
 	console.log(tEnd - tStart, 'ms', testversion)
 }
+
+		// 164: 1962618
+		let t164 = performance.now(), ver164
+		try {
+			ver164 = CSSStyleProperties.prototype.hasOwnProperty('-webkit-box-decoration-break')
+		} catch (e) {}
+		rec(164, 164, "1962618", ver164, performance.now()-t164) // 0.005 ms
 
 		// 163: 2092545
 		let t163 = performance.now(), ver163
