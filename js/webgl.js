@@ -228,7 +228,7 @@ const get_webgl = (METRIC) => new Promise(resolve => {
 	/* get WebGLRenderingContext or WebGL2RenderingContext */
 	// https://developer.mozilla.org/en-US/docs/Web/API/WebGLRenderingContext
 	// https://developer.mozilla.org/en-US/docs/Web/API/WebGL2RenderingContext
-	function getWebGL(contextType, runNo) {
+	function getWebGL(contextType, testNo) {
 		let data = {}
 		const isWebGL = /^(experimental-)?webgl$/ 
 		const isWebGL2 = /^(experimental-)?webgl2$/
@@ -275,8 +275,10 @@ const get_webgl = (METRIC) => new Promise(resolve => {
 				})
 			} catch(err) {console.log(contextType, e+'')}
 			/* test
-			extensionIdentityMismatches.push('EXT_iam_groot','BANANA_not_groot')
-			extensions.push('EXT_iam_groot','BANANA_not_groot')
+			if (testNo == 1) {
+				extensionIdentityMismatches.push('EXT_iam_groot','BANANA_not_groot')
+				extensions.push('EXT_iam_groot','BANANA_not_groot')
+			}
 			//*/
 		} catch (e) {
 			log_error(10, 'webgl_extensions_'+ contextType, e)
@@ -357,14 +359,14 @@ const get_webgl = (METRIC) => new Promise(resolve => {
 		return data
 	}
 
-	function run(runNo) {
+	function run(testNo) {
 		Promise.all([
-			getWebGL('experimental-webgl', runNo),
-			getWebGL('webgl', runNo),
-			getWebGL('webgl2', runNo),
+			getWebGL('experimental-webgl', testNo),
+			getWebGL('webgl', testNo),
+			getWebGL('webgl2', testNo),
 		]).then((result) => {
 			const [experimental, webgl, webgl2] = result
-			oRaw[runNo] = {
+			oRaw[testNo] = {
 				'experimental-webgl': experimental,
 				'webgl': webgl,
 				'webgl2': webgl2,
@@ -413,7 +415,7 @@ const get_webgl = (METRIC) => new Promise(resolve => {
 							if (oRaw[0][c] == oRaw[1][c]) {
 								newdata[c] = oRaw[0][c]
 							} else {
-								newdata[c] = {'run0': oRaw[0][c], 'run1': oRaw[1][c]}
+								newdata[c] = {'test0': oRaw[0][c], 'test1': oRaw[1][c]}
 							}
 						} else {
 							newdata[c] = {}
@@ -423,7 +425,7 @@ const get_webgl = (METRIC) => new Promise(resolve => {
 								if (hash0 == hash1) {
 									newdata[c][k] = oRaw[0][c][k]
 								} else {
-									newdata[c][k] = {'run0': oRaw[0][c][k], 'run1': oRaw[1][c][k]}
+									newdata[c][k] = {'test0': oRaw[0][c][k], 'test1': oRaw[1][c][k]}
 								}
 							}
 						}
@@ -604,7 +606,7 @@ const get_webgl = (METRIC) => new Promise(resolve => {
 						let mismatchdata = tmpdata[c]['extensions_mismatches']
 						let newdata = tmpdata[c].extensions
 						if ('array' == typeFn(mismatchdata)) {
-							// regardless of runNo or context, collect mismatched ext names
+							// regardless of testNo or context, collect mismatched ext names
 							aMismatch = aMismatch.concat(mismatchdata)
 							// we could filter out spoofs here but instead we'll do it below if identical runs
 							//newdata = newdata.filter(x => !mismatchdata.includes(x))
