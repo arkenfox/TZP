@@ -2,18 +2,25 @@
 
 /* note: const proxyMap = {convertToBlob: 'OffscreenCanvas'} */
 
-function check_canvas_info(dataname, runNo) {
-	// return skip if no tampering, otherwise return true/false if it matches RFP
+function check_canvas_info(dataname, testNo, hash) {
+	// return if cached
+	if (undefined !== oCanvasInfo.cache.info[hash]) {
+		//console.log(dataname, testNo, 'cached')
+		return oCanvasInfo.cache.info[hash]
+	}
+
+	// return skip if no tampering
 	let lookupname = 'drawn' + (dataname.includes('solid') ? '_solid' : '')
-	let dataDrawn = oCanvasInfo[lookupname]
 	let expectedhash = oCanvasInfo[lookupname +'_hash']
+	if (expectedhash == hash) {
+		//console.log(dataname, testNo, 'no tampering')
+		return 'skip'
+	}
 
-	let data = oCanvasInfo[dataname][runNo], hash = mini(data)
-	let isMatch = expectedhash == hash
-	if (isMatch) {return 'skip'}
-
-	// return if cached results
-	if (undefined !== oCanvasInfo[hash]) {return oCanvasInfo[hash]}
+	// otherwise return true/false if it matches RFP
+	//console.log(dataname, testNo, 'analysis')
+	let dataDrawn = oCanvasInfo[lookupname]
+	let data = oCanvasInfo[dataname][testNo]
 
 	// run2 otherwise return if RFP-like and create strings
 	let aDrawn = [], aRead = [], indexChanged = []
@@ -124,9 +131,11 @@ function check_canvas_info(dataname, runNo) {
 		} else {isMovement = 'chaotic'}
 		aFP.push(isMovement +' movement')
 		aNotation.push(Math.floor(avg))
+		/*
 		if ('min' !== isMovement) {
 			console.log(dataname, min, '-', max, '| range: ', max-min, '| average', avg, '['+ sum +'/'+ altered +']')
 		}
+		*/
 	}
 	if (isFontStealth) {
 		aFP.push('stealth')
@@ -158,12 +167,12 @@ function check_canvas_info(dataname, runNo) {
 	}
 
 	// remember result
-	oCanvasInfo[hash] = {
+	oCanvasInfo.cache.info[hash] = {
 		'fp': isFP,
 		'notation': isNotation,
 		'rfp': matchRFP,
 	}
-	return oCanvasInfo[hash]
+	return oCanvasInfo.cache.info[hash]
 }
 
 function check_png_info(dataURL) {
@@ -303,7 +312,7 @@ const get_canvas_copyto = (sizeW, sizeH, source ='') => new Promise(resolve => {
 		// https://developer.mozilla.org/en-US/docs/Web/API/VideoFrame/copyTo
 
 	var known = {
-		createHashes: function(runNo, source){
+		createHashes: function(testNo, source){
 			let outputs = [
 				{
 					name: 'copyTo'+ source,
@@ -329,7 +338,7 @@ const get_canvas_copyto = (sizeW, sizeH, source ='') => new Promise(resolve => {
 										imageData[k] = R; imageData[k+2] = B
 									}
 								}
-								oData[METRIC][runNo] = imageData
+								oData[METRIC][testNo] = imageData
 								try {frame.close()} catch(e) {}
 								return 'success'
 							})
@@ -362,7 +371,7 @@ const get_canvas_copyto = (sizeW, sizeH, source ='') => new Promise(resolve => {
 										imageData[k] = R; imageData[k+2] = B
 									}
 								}
-								oData[METRIC][runNo] = imageData
+								oData[METRIC][testNo] = imageData
 								try {frame.close()} catch(e) {}
 								return 'success'
 							})
@@ -440,9 +449,10 @@ const get_canvas_copyto = (sizeW, sizeH, source ='') => new Promise(resolve => {
 		known.createHashes(0, source),
 		known.createHashes(1, source),
 	]).then(function(res){
-		//console.log(oData) // Uint8ClampedArray
-		//console.log(oErrors)
-		//console.log(res)
+		//let m = 'copyTo'+ source
+		//console.log(m, oData)
+		//console.log(m, oErrors)
+		//console.log(m, res)
 
 		for (const k of Object.keys(oData)) {
 			oCanvasInfo[k] = oData[k]
@@ -461,7 +471,7 @@ const get_canvas_copyto = (sizeW, sizeH, source ='') => new Promise(resolve => {
 				let isPersistent = hash0 == hash
 				oRaw[k +'_match'] = isPersistent ? hash : 'per execution'
 
-				let oCheck = check_canvas_info(k, 1) // use the last result to be consistent
+				let oCheck = check_canvas_info(k, 1, hash) // use the last result to be consistent
 				if ('skip' == oCheck) {
 					data = 'trustworthy' // the test is random, return a stable FP
 					oRaw[k] = oData[k][0]
@@ -473,7 +483,7 @@ const get_canvas_copyto = (sizeW, sizeH, source ='') => new Promise(resolve => {
 						notationExtra = ' [persistent]'
 					} else {
 						oRaw[k] = {}
-						for (const j of Object.keys(oData[k])) {oRaw[k]['run' + j] = oData[k][j]}
+						for (const j of Object.keys(oData[k])) {oRaw[k]['test' + j] = oData[k][j]}
 						notationExtra = ' [per execution]'
 						// copyTo has no RFP protection except disabling VideoFrame
 						/*
@@ -496,7 +506,7 @@ const get_canvas_copyto = (sizeW, sizeH, source ='') => new Promise(resolve => {
 
 const get_canvas_getimage = (sizeW, sizeH, source = '') => new Promise(resolve => {
 	var known = {
-		createHashes: function(runNo, source){
+		createHashes: function(testNo, source){
 			let outputs = [
 				{
 					class: window.CanvasRenderingContext2D,
@@ -512,7 +522,7 @@ const get_canvas_getimage = (sizeW, sizeH, source = '') => new Promise(resolve =
 							if ('object' !== typeFn(imageData, true)) {throw zErrType + typeFn(imageData)}
 							let expected = '[object ImageData]'
 							if (imageData+'' !== expected) {throw zErrInvalid +'expected '+ expected +': got '+ imageData +''}
-							oData[METRIC][runNo] = imageData.data
+							oData[METRIC][testNo] = imageData.data
 							return 'success'
 						} catch(e) {
 							oErrors[METRIC] = e+''
@@ -536,7 +546,7 @@ const get_canvas_getimage = (sizeW, sizeH, source = '') => new Promise(resolve =
 							if ('object' !== typeFn(imageData, true)) {throw zErrType + typeFn(imageData)}
 							let expected = '[object ImageData]'
 							if (imageData+'' !== expected) {throw zErrInvalid +'expected '+ expected +': got '+ imageData +''}
-							oData[METRIC][runNo] = imageData.data
+							oData[METRIC][testNo] = imageData.data
 							return 'success'
 						} catch(e) {
 							oErrors[METRIC] = e+''
@@ -636,9 +646,11 @@ const get_canvas_getimage = (sizeW, sizeH, source = '') => new Promise(resolve =
 		known.createHashes(0, source),
 		known.createHashes(1, source),
 	]).then(function(res){
-		//console.log(oData) // Uint8ClampedArray
-		//console.log(oErrors)
-		//console.log(res)
+		let m = 'getImageData'+ source
+		//console.log(m, oData)
+		//console.log(m, oErrors)
+		//console.log(m, res)
+
 		let isProxy = isProxyLie('CanvasRenderingContext2D.getImageData')
 		// all white: e.g. perps setting false for privacy.resistFingerprinting.randomDataOnCanvasExtract
 			// this pref was removed in FF134, but some extensions still do this
@@ -657,7 +669,7 @@ const get_canvas_getimage = (sizeW, sizeH, source = '') => new Promise(resolve =
 				let isPersistent = hash0 == hash
 				oRaw[k +'_match'] = isPersistent ? hash : 'per execution'
 
-				let oCheck = check_canvas_info(k, 1) // use the last result to be consistent
+				let oCheck = check_canvas_info(k, 1, hash) // use the last result to be consistent
 				if ('skip' == oCheck) {
 					data = 'trustworthy' // the test is random, return a stable FP
 					oRaw[k] = oData[k][0]
@@ -670,7 +682,7 @@ const get_canvas_getimage = (sizeW, sizeH, source = '') => new Promise(resolve =
 						notationExtra = ' [persistent]'
 					} else {
 						oRaw[k] = {}
-						for (const j of Object.keys(oData[k])) {oRaw[k]['run' + j] = oData[k][j]}
+						for (const j of Object.keys(oData[k])) {oRaw[k]['test' + j] = oData[k][j]}
 						notationExtra = ' [per execution]'
 						if (isRFP && !isProxy) {
 							notation = rfp_green // meets rfp stats, no lies
@@ -690,7 +702,7 @@ const get_canvas_getimage = (sizeW, sizeH, source = '') => new Promise(resolve =
 
 const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => {
 	var known = {
-		createHashes: function(runNo, source){
+		createHashes: function(testNo, source){
 			let isDrawn = false // only draw once per run
 			let outputs = [
 				{
@@ -712,8 +724,8 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 									data[y * sizeW + x] = context.isPointInPath(x, y)
 								}
 							}
-							data = data.join('') //+ (1 == runNo ? '5' : '') // test per execution
-							oData[METRIC][runNo] = data
+							data = data.join('') //+ (1 == testNo ? '5' : '') // test per execution
+							oData[METRIC][testNo] = data
 							return ''
 						} catch(e) {
 							oErrors[METRIC] = e+''
@@ -740,8 +752,8 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 									data[y * sizeW + x] = context.isPointInStroke(x, y)
 								}
 							}
-							data = data.join('') //+ (1 == runNo ? '5' : '') // test per execution
-							oData[METRIC][runNo] = data
+							data = data.join('') //+ (1 == testNo ? '5' : '') // test per execution
+							oData[METRIC][testNo] = data
 							return ''
 						} catch(e) {
 							oErrors[METRIC] = e+''
@@ -807,9 +819,11 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 		known.createHashes(0, source),
 		known.createHashes(1, source),
 	]).then(function(res){
-		//console.log(oData)
-		//console.log(oErrors)
-		//console.log(res)
+		//let m = 'isPoint'+ source
+		//console.log(m, oData)
+		//console.log(m, oErrors)
+		//console.log(m, res)
+
 		let oRaw = {}
 		let oKnown = {
 			// AFAICT these are the same on every engine, every platform, every config?
@@ -849,7 +863,7 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 					}
 				} else {
 					oRaw[k] = {}
-					for (const j of Object.keys(oData[k])) {oRaw[k]['run' + j] = oData[k][j]}
+					for (const j of Object.keys(oData[k])) {oRaw[k]['test' + j] = oData[k][j]}
 					notationExtra = ' [per execution]'
 				}
 				// notationExtra is only set if tampered with
@@ -882,7 +896,7 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 	}
 
 	var known = {
-		createHashes: function(runNo, source = ''){
+		createHashes: function(testNo, source = ''){
 			let isDrawn = false // only draw once per run
 			let isDrawnSolid = false
 			let outputs = [
@@ -907,7 +921,7 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 											if (runST) {value =''}
 											let typeCheck = typeFn(value)
 											if ('string' === typeCheck ) {
-												oData[METRIC][runNo] = value
+												oData[METRIC][testNo] = value
 												resolve('success')
 											} else {
 												oErrors[METRIC] = zErrType + typeCheck
@@ -951,7 +965,7 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 											if (runST) {value =''}
 											let typeCheck = typeFn(value)
 											if ('string' === typeCheck ) {
-												oData[METRIC][runNo] = value
+												oData[METRIC][testNo] = value
 												resolve('success')
 											} else {
 												oErrors[METRIC] = zErrType + typeCheck
@@ -987,7 +1001,7 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 							if (runST) {data = undefined}
 							let typeCheck = typeFn(data)
 							if ('string' !== typeCheck) {throw zErrType + typeCheck}
-							oData[METRIC][runNo] = data
+							oData[METRIC][testNo] = data
 							return 'success'
 						} catch(e) {
 							oErrors[METRIC] = e+''
@@ -1007,7 +1021,7 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 							if (runST) {data = undefined}
 							let typeCheck = typeFn(data)
 							if ('string' !== typeCheck) {throw zErrType + typeCheck}
-							oData[METRIC][runNo] = data
+							oData[METRIC][testNo] = data
 							return 'success'
 						} catch(e) {
 							oErrors[METRIC] = e+''
@@ -1100,10 +1114,11 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 		known.createHashes(0, source),
 		known.createHashes(1, source),
 	]).then(function(res){
-		//console.log(source)
-		//console.log(oData)
-		//console.log(oErrors)
-		//console.log(res)
+		//let m = 'toBlob|DataURL'+ source
+		//console.log(m, oData)
+		//console.log(m, oErrors)
+		//console.log(m, res)
+
 		let oRaw = {}
 			// changes to compression levels, libraries, library versions can all change hashes
 			// see FF96+ (1724331, 1737038), see library changes in 1910796, 1949947, 2017549
@@ -1155,14 +1170,19 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 				let isProxy = isProxyLie('HTMLCanvasElement.'+ k.replace('_solid','')),
 					isProxy2 = isProxyLie('HTMLCanvasElement.getContext')
 
-				// memorize per hash info
-				if (undefined == oCanvasInfo.PNG[hash]) {oCanvasInfo.PNG[hash] = check_png_info(oData[k][1])}
+				// cache png session data
+				if (undefined == oCanvasInfo.cache.png[hash]) {
+					oCanvasInfo.cache.png[hash] = check_png_info(oData[k][1])
+				}
+				// track PNGs per run
+				oCanvasInfo.png.push(hash)
+
 				let isChunk = false
-				if (zErr !== oCanvasInfo.PNG[hash]) {
+				if (zErr !== oCanvasInfo.cache.png[hash]) {
 					try {
 						// the number of chunks can vary per engine (or compression?)
 						// e.g. FF has 3, blink has 4 | cycle the chunks and check for a 'deBG'
-						let chunkdata = oCanvasInfo.PNG[hash].chunks
+						let chunkdata = oCanvasInfo.cache.png[hash].chunks
 						for (const key of Object.keys(chunkdata)) {
 							if ('deBG' == chunkdata[key].name) {isChunk = true}
 						}
@@ -1179,7 +1199,7 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 					try {
 						// there can be more than one IDAT chunk
 						let tmpIDAT = {}
-						let src = oCanvasInfo.PNG[hash].chunks
+						let src = oCanvasInfo.cache.png[hash].chunks
 						for (let i = 0; i < src.length; i++) {
 							if ('IDAT' == src[i].name) {tmpIDAT[i] = src[i]}
 						}
@@ -1205,7 +1225,7 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 					notationExtra += s99 +' ['+ IDAThash +']'+ sc
 				} else {
 					oRaw[k] = {}
-					for (const j of Object.keys(oData[k])) {oRaw[k]['run' + j] = oData[k][j]}
+					for (const j of Object.keys(oData[k])) {oRaw[k]['test' + j] = oData[k][j]}
 					data = 'protected | per execution'+ (isChunk ? ' | deBG' : '')
 					notationExtra = '[per execution'+ (isChunk ? ' | deBG' : '') +']'
 					notation = check(oData[k][1]) ? rfp_green : rfp_red
@@ -1222,8 +1242,6 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 const outputCanvas = () => new Promise(resolve => {
 	if (gRun && sectionIgnore.includes('canvas')) {return resolve()}
 
-	// clear
-	oCanvasInfo = {}
 	// ensure sizes
 	const sizeW = 16, sizeH = 8, pixelcount = sizeW * sizeH
 	let aCanvas = ['Get','GetSolid','Path','To','ToSolid']
@@ -1284,7 +1302,12 @@ const outputCanvas = () => new Promise(resolve => {
 				tmpSolid[k+3] = 255
 			}
 		}
+		// cache array analysis + PNG data across sessions
+		let oCache = undefined == oCanvasInfo.cache ? {'info': {}, 'png': {}} : oCanvasInfo.cache
+		// reset: useless with per execution
+		for (const k of Object.keys(oCache)) {if (Object.keys(oCache[k]).length > 10) {oCache[k] = {}}}
 		oCanvasInfo = {
+			'cache': oCache, // session data
 			'draw_data': dataToDraw,
 			'draw_font': indexFont,
 			'draw_solid': solidClrs,
@@ -1294,7 +1317,7 @@ const outputCanvas = () => new Promise(resolve => {
 			'drawn_solid_hash': mini(tmpSolid),
 			'height': sizeH,
 			'pixelcount': pixelcount,
-			'PNG': {},
+			'png': [], // data per section run
 			'width': sizeW,
 		}
 	}
@@ -1337,11 +1360,14 @@ const outputCanvas = () => new Promise(resolve => {
 		sDetail[isScope]['canvas_data'] = dataobj
 		addDisplay(9, 'canvas_data', addButton(9,'canvas_data','data'))
 		// PNG data
-		let tmpobj = {}
-		for (const k of Object.keys(oCanvasInfo.PNG).sort()) {tmpobj[k] = oCanvasInfo.PNG[k]}
-		sDetail[isScope]['canvas_png'] = tmpobj
-		addDisplay(9, 'canvas_png', addButton(9,'canvas_png','PNG'))
-
+		let aPNG = dedupeArray(oCanvasInfo.png)
+		if (aPNG.length) {
+			aPNG.sort()
+			let tmpobj = {}
+			aPNG.forEach(function(h){tmpobj[h] = oCanvasInfo.cache.png[h]})
+			sDetail[isScope]['canvas_png'] = tmpobj
+			addDisplay(9, 'canvas_png', addButton(9,'canvas_png','PNG'))
+		}
 		// groups: consistency FP
 			// trustworthy and per execution items contain all the entropy we need but
 			// persistent tampered items lack FP info to draw this distinction
