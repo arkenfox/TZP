@@ -1763,11 +1763,15 @@ function get_isPerf() {
 }
 
 const get_isDataURI = () => new Promise(resolve => {
+	/* notes
+		blink: deviceMemory is undefined
+		gecko: devicePixelRatio (at least) requires the iframe to be not hidden otherwise it always
+			returns `1` at any DPR + zoom. Instead the iframe can be offscreen and/or 0 size
+	*/
 	let t0 = nowFn()
 	isDataURI = false // reset
 	if ('' == isDataURIKeys) {
-		isDataURIKeys = 'deviceMemory: navigator.deviceMemory, '
-			+'devicePixelRatio: window.devicePixelRatio, '
+		isDataURIKeys = 'devicePixelRatio: window.devicePixelRatio, '
 			+'hardwareConcurrency: navigator.hardwareConcurrency, '
 			+'languages: navigator.languages, '
 			+'screen: [screen.height, screen.width], '
