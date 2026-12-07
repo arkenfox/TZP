@@ -106,14 +106,16 @@ let green_tick, green_benign, red_cross, red_benign, sgtick, sbx, rfp_green, rfp
 	silent_red, silent_rfp_green, silent_rfp_red, nw_green, nw_red, default_green, default_red,
 	match_green, match_red, fpp_green, lang_green, lang_red, locale_green, locale_red, localetz_green,
 	localetz_red, intl_green, intl_red, tz_green, tz_red, desktopmode_green
+let bb_green, bb_red, bb_slider_red, bb_standard, bb_safer
 
-function setNotations() {
-	green_tick = sg+"<span class='health'>"+ tick +'</span>'+sc,
-	green_benign = sg+"[<span class='health'>"+ tick +'</span> benign]'+sc,
-	red_cross = sb+"<span class='health'>"+ cross +'</span>'+ sc,
-	red_benign = sb+"[<span class='health'>"+ cross +'</span> benign]'+ sc,
-	sgtick = sg +"[<span class='health'>"+ tick +'</span> ', 
-	sbx = sb +"[<span class='health'>" + cross +'</span> ',
+function setNotations(isBold = false) {
+	let health = 'health'+ (isBold ? ' bold ': '')
+	green_tick = sg+"<span class='"+ health +"'>"+ tick +'</span>'+sc,
+	green_benign = sg+"[<span class='"+ health +"'>"+ tick +'</span> benign]'+sc,
+	red_cross = sb+"<span class='"+ health +"'>"+ cross +'</span>'+ sc,
+	red_benign = sb+"[<span class='"+ health +"'>"+ cross +'</span> benign]'+ sc,
+	sgtick = sg +"[<span class='"+ health +"'>"+ tick +'</span> ', 
+	sbx = sb +"[<span class='"+ health +"'>" + cross +'</span> ',
 	rfp_green = sgtick+'RFP]'+sc,
 	rfp_red = sbx+'RFP]'+sc,
 	silent_green = sg +"[<span class='healthsilent'>"+ tick +'</span>]'+ sc,
@@ -139,14 +141,17 @@ function setNotations() {
 	tz_red = sbx+' timezone]'+sc,
 	desktopmode_green = sgtick+'RFP desktop mode]'+sc
 }
-setNotations()
+function setNotationsBB(amMB = false) {
+	let BB = amMB ? 'MB' : 'TB'
+	bb_green = sgtick + BB +']'+sc,
+	bb_red = sbx + BB +']'+sc,
+	bb_slider_red = sbx + BB +' Slider]'+sc,
+	bb_standard = sg+'['+ BB +' Standard]'+sc,
+	bb_safer = sg+'['+ BB +' Safer]'+sc // don't tick/cross slider
 
-// dynamic BB notation
-let bb_green = sgtick+'TB]'+sc,
-	bb_red = sbx+'TB]'+sc,
-	bb_slider_red = sbx+'TB Slider]'+sc,
-	bb_standard = sg+'[TB Standard]'+sc,
-	bb_safer = sg+'[TB Safer]'+sc // don't tick/cross slider
+}
+setNotations()
+setNotationsBB()
 
 // run once
 	// engines

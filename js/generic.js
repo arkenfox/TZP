@@ -52,18 +52,17 @@ function setSymbolsRandom() {
 	// solids can be overbearing but not if small/narrow
 	let aPairs = [
 		['✓','X'], // current
-		[':)','˙◠˙'], ['△','▽'], ['▲','▼'], ['=','!='],
+		[':)','˙◠˙', true], ['△','▽', true], ['▲','▼'], ['=','!=', true],
 	]
 	// i.e: multiplier 6 = 0-5 inclusive
 	// we use floor, not round, so each number has an even chance
 	let x = Math.floor(Math.random() * (aPairs.length))
 	let g = aPairs[x][0], b = aPairs[x][1]
-	setSymbols(g, b)
+	let isBold = true === aPairs[x][2]
+	setSymbols(g, b, isBold)
 }
-
-function setSymbols(newtick = '', newcross ='') {
+function setSymbols(newtick = '', newcross ='', isBold = false) {
 	if (!isGecko) {return}
-
 	if (0 == Object.keys(oSymbols).length) {
 		let aSymbols = ['0058','0078','00D7','03A7','0425','0445','2613', '2713','2715',
 		'2716','2A09','2A2F','1F5F8','2717','1F5F4', '1F7A9','1F7AA']
@@ -78,7 +77,8 @@ function setSymbols(newtick = '', newcross ='') {
 		if (newcross.length) {
 			if (newcross.length < 4) {cross = newcross} else {cross = String.fromCodePoint('0x'+ newcross)}
 		}
-		setNotations()
+		setNotations(isBold)
+		if (isBB) {setNotationsBB(isMB)}
 	} catch(e) {}
 }
 function smartFn(type) {
@@ -453,13 +453,7 @@ const get_isBB = (METRIC) => new Promise(resolve => {
 			isBB = true
 			if (id.includes('mullvad')) {isMB = true} else {isTB = true}
 			// tidy notation
-			if (isMB) {
-				bb_green = sgtick+'MB]'+sc
-				bb_red = sbx+'MB]'+sc
-				bb_slider_red = sbx+'MB Slider]'+sc
-				bb_standard = sg+'[MB Standard]'+sc
-				bb_safer = sg+'[MB Safer]'+sc
-			}
+			if (isMB) {setNotationsBB(isMB)}
 			log_perf(SECTG, METRIC, t0,'', (isMB ? 'mullvad': 'tor') +' browser | '+ id)
 			resolve()
 		}
@@ -2693,16 +2687,15 @@ function addDisplay(section, metric, str ='', btn ='', notation ='', isLies = fa
 	sDataTemp['display'][isScope][section][metric] = newstr + btn + notation
 	// global
 	if (gRun && '' !== notation) {
-		if (notation.includes("class='health'")) {
+		if (notation.includes("class='healthsilent'")) {
+
+		} else if (notation.includes("class='health")) {
 			// health: just grab pass/fail
 			let isPass
 			if (notation.includes('>'+ tick +'<')) {isPass = true} else if (notation.includes('>'+ cross +'<')) {isPass = false}
 			if (isPass !== undefined) {
 				gData['health'][isScope +'_collect'][metric] = [sectionMap[section], isPass]
 			}
-		} else if (!notation.includes("class='healthsilent'")) {
-			// everything else that is notated but not health
-
 		}
 		// slider
 			// bb_slider_red is both health + slider, so we have to check every notation
