@@ -46,6 +46,41 @@ function isProxyLie(value) {
 	if (isSmart || isSmartDataMode) {return sData[SECT99].includes(value)}
 	return false
 }
+function setSymbolsRandom() {
+	// we can have a little fun
+	// stick to monochrome characters
+	// solids can be overbearing but not if small/narrow
+	let aPairs = [
+		['✓','X'], // current
+		[':)','˙◠˙'], ['△','▽'], ['▲','▼'], ['=','!='],
+	]
+	// i.e: multiplier 6 = 0-5 inclusive
+	// we use floor, not round, so each number has an even chance
+	let x = Math.floor(Math.random() * (aPairs.length))
+	let g = aPairs[x][0], b = aPairs[x][1]
+	setSymbols(g, b)
+}
+
+function setSymbols(newtick = '', newcross ='') {
+	if (!isGecko) {return}
+
+	if (0 == Object.keys(oSymbols).length) {
+		let aSymbols = ['0058','0078','00D7','03A7','0425','0445','2613', '2713','2715',
+		'2716','2A09','2A2F','1F5F8','2717','1F5F4', '1F7A9','1F7AA']
+		try {aSymbols.forEach(function(code){oSymbols[code] = String.fromCodePoint('0x'+ code)})} catch(e) {}
+	}
+	// example: ('2713','0058') current: &check, latin capital X
+	try {
+		// note: not all characters have a length of 1
+		if (newtick.length) {
+			if (newtick.length < 4) {tick = newtick} else {tick = String.fromCodePoint('0x'+ newtick)}
+		}
+		if (newcross.length) {
+			if (newcross.length < 4) {cross = newcross} else {cross = String.fromCodePoint('0x'+ newcross)}
+		}
+		setNotations()
+	} catch(e) {}
+}
 function smartFn(type) {
 	// reset
 	isFile = 'file:' == location.protocol
@@ -2633,6 +2668,7 @@ function addData(section, metric, data, hash ='', isLies = false, donotuse ='x')
 
 function addDisplay(section, metric, str ='', btn ='', notation ='', isLies = false, donotuse ='x') {
 	//if ('x' !== donotuse) {console.log(metric, 'extra paramater passed')}
+
 	// check: basic mode can't be lies or have notation
 	if (!isSmart) {isLies = false; notation =''}
 	// style lies + ensure lies cannot be good health
@@ -3113,6 +3149,7 @@ function outputSection(id, isResize = false) {
 		output_perf('all')
 		return
 	}
+
 	// set the onion skin pattern background if TB and dark
 	// if MB swap kit for cookie
 	// set basic mode if required
@@ -3157,6 +3194,10 @@ function outputSection(id, isResize = false) {
 	let delay = 100
 	// reset
 	if ('load' == id || 'all' == id) {
+		if (isGecko && isSymbolsRandom > 0) {
+			// 0 = off, 1 = gLoad only, 2 = every full FP
+			if (gLoad || 2 == isSymbolsRandom) {setSymbolsRandom()}
+		}
 		// show hide sections
 		let sState = mini(sectionIgnore)
 		if (sState !== sectionState) {

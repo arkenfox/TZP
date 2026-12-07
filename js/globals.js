@@ -95,12 +95,19 @@ function get_scr_initial() {
 }
 get_scr_initial()
 
+// symbols
+	// ToDo: u2717 has weird sizing on some platforms depending on what font is used
+let tick = '✓', // ✓ u2713, 🗸 u1F5F8
+	cross = 'X', //'X', ✗ u2717, 🗴 u1F5F4, 🞩 u1F7A9
+	oSymbols = {}
+
 // notation
-	// https://en.wikipedia.org/wiki/Check_mark
-	// https://en.wikipedia.org/wiki/X_mark
-const tick = '✓', // ✓ u2713, 🗸 u1F5F8
-	cross = 'X', //'✗', // ✗ u2717, 🗴 u!F5F4, 🞩 u1F7A9
-		// note: u2717 has weird sizing on some platforms depending on what font is used: just use X
+let green_tick, green_benign, red_cross, red_benign, sgtick, sbx, rfp_green, rfp_red, silent_green,
+	silent_red, silent_rfp_green, silent_rfp_red, nw_green, nw_red, default_green, default_red,
+	match_green, match_red, fpp_green, lang_green, lang_red, locale_green, locale_red, localetz_green,
+	localetz_red, intl_green, intl_red, tz_green, tz_red, desktopmode_green
+
+function setNotations() {
 	green_tick = sg+"<span class='health'>"+ tick +'</span>'+sc,
 	green_benign = sg+"[<span class='health'>"+ tick +'</span> benign]'+sc,
 	red_cross = sb+"<span class='health'>"+ cross +'</span>'+ sc,
@@ -131,6 +138,8 @@ const tick = '✓', // ✓ u2713, 🗸 u1F5F8
 	tz_green = sgtick+' timezone]'+sc,
 	tz_red = sbx+' timezone]'+sc,
 	desktopmode_green = sgtick+'RFP desktop mode]'+sc
+}
+setNotations()
 
 // dynamic BB notation
 let bb_green = sgtick+'TB]'+sc,
@@ -254,6 +263,7 @@ let gt0, gt1,
 	isBlock = true,
 	isFontSizesMore = false, // when true: force 3-pass and group/order by name then generic-font-family
 	isFontSizesPrevious = false,
+	isSymbolsRandom = 2, // 0 = off, 1 = per page load, 2 = per full FP
 	isSkipWidevine = false, // sometimes it's handy not to trigger widevine downloads in testing
 	isSmart = false,
 	isSmartDataMode = false, // when in data-only mode we still want to run proxy/prototype lies
