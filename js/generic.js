@@ -48,11 +48,12 @@ function isProxyLie(value) {
 }
 function setSymbolsRandom() {
 	// we can have a little fun
-	// stick to monochrome characters
-	// solids can be overbearing but not if small/narrow
+		// stick to monochrome characters | solids can be overbearing but not if small/narrow
+	// note: make sure neither is a subset of the other
+		// if (health.includes(tick)) {countSuccess++} <- with '=','!=' a fail would be counted as a pass
 	let aPairs = [
 		['✓','X'], // current
-		[':)','˙◠˙', true], ['△','▽', true], ['▲','▼'], ['=','!=', true],
+		[':)','˙◠˙', true], ['△','▽', true], ['▲','▼'], ['==','!=', true],
 	]
 	// i.e: multiplier 6 = 0-5 inclusive
 	// we use floor, not round, so each number has an even chance
