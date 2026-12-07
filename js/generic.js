@@ -1762,6 +1762,34 @@ function get_isPerf() {
 	isPerf = true
 }
 
+const get_isDataURI = () => new Promise(resolve => {
+	let t0 = nowFn()
+	isDataURI = false // reset
+	if ('' == isDataURIKeys) {
+		isDataURIKeys = 'deviceMemory: navigator.deviceMemory,'
+			+'hardwareConcurrency: navigator.hardwareConcurrency,'
+			+'languages: navigator.languages,'
+			+'timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,'
+	}
+	const innerDoc = `<!DOCTYPE html><html><body><script>
+		parent.postMessage({type: 'dataURI', data: {`+ isDataURIKeys +`}}, '*');
+		<\/script></body></html>`
+	const dataUri = 'data:text/html,' + encodeURIComponent(innerDoc)
+	dom.tzpDataURI.src = dataUri
+
+	// check
+	function check() {
+		let timetaken = Math.floor(nowFn() - t0)
+		let isSuccess = false !== isDataURI
+		if (isSuccess || timetaken > 100) {
+			clearInterval(timer)
+			log_perf(SECTP, 'isDataURI', t0,'', isSuccess)
+			return resolve()
+		}
+	}
+	let timer = setInterval(check, 5)
+})
+
 /** CLICKING **/
 
 function copyclip(element) {
@@ -3026,6 +3054,12 @@ function countJS(item) {
 					// hide console button in overlay: width is a premium
 					dom.metricsConsole.classList.add('hidden')
 				}
+				window.addEventListener('message', (event) => {
+					if (event.data?.type === 'dataURI') {
+						isDataURI = event.data.data
+						//console.log(isDataURI)
+					}
+				})
 				Promise.all([
 					get_isFontDelay(), // determine if we need to delay BB for font.vis and async font fallback
 				]).then(function(){
@@ -3353,6 +3387,7 @@ function outputSection(id, isResize = false) {
 				get_isDomRect(),
 				get_isAudioNoise(id),
 				outputPrototypeLies(isResize),
+				get_isDataURI(),
 			]).then(function(){
 				if (gClear) { // default true
 					if (isBB && 'all' == id || !isGecko) {console.clear()}
