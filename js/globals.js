@@ -157,6 +157,8 @@ let isArchArray = zNA,
 	isBrave = false,
 	isBraveFont = false,
 	isBraveSmart = false, // only if FP protection is on
+	isDataURI = false,
+	isDataURIKeys = '',
 	isDesktop = true,
 	isDevices,
 	isEngineBlocked = true,
