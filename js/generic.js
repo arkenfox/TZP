@@ -1766,10 +1766,13 @@ const get_isDataURI = () => new Promise(resolve => {
 	let t0 = nowFn()
 	isDataURI = false // reset
 	if ('' == isDataURIKeys) {
-		isDataURIKeys = 'deviceMemory: navigator.deviceMemory,'
-			+'hardwareConcurrency: navigator.hardwareConcurrency,'
-			+'languages: navigator.languages,'
-			+'timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,'
+		isDataURIKeys = 'deviceMemory: navigator.deviceMemory, '
+			+'devicePixelRatio: window.devicePixelRatio, '
+			+'hardwareConcurrency: navigator.hardwareConcurrency, '
+			+'languages: navigator.languages, '
+			+'screen: [screen.height, screen.width], '
+			+'screen_available: [screen.availHeight, screen.availWidth], '
+			+'timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, '
 	}
 	const innerDoc = `<!DOCTYPE html><html><body><script>
 		parent.postMessage({type: 'dataURI', data: {`+ isDataURIKeys +`}}, '*');
