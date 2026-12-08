@@ -55,18 +55,16 @@ function get_domrect(METRIC) {
 					if (undefined == oDiffs[diff]) {oDiffs[diff] = [p]} else {oDiffs[diff].push(p)}
 				}
 			}
-			// movement buckets can be unstable
-				// e.g. chameleon
+			// there are only 3 unique non-tampered values because we use a square inset the same x/y
+			// if extensions use a seed on the value, we should only get 3 diffs, except the random
+				// shift could repeat: e.g. e.g. chameleon
 				// 2 groups ["bottom + right", "height + left + top + width + x + y"
 				// 3 groups ["bottom + right", "height + width", "left + top + x + y"]
-				// instead report 1 or 1+
-			let movement = []
-			for (const m of Object.keys(oDiffs)) {
-				if (oDiffs[m].length > 1) {movement.push(oDiffs[m].join(' + '))}
-			}
-			let movesizes = movement.length ? (1 == movement.length ? movement : '1+') : 'none'
+			// otherwise the extension could shift also based on property
+				// e.g. canvasblocker 6 diffs (it pairs "left + x" and "top + right")
+			// I think it's almost impossible to create a stable metric here to reflect
+				// what properties are paired/grouped
 
-			//console.log(k, oDiffs, multiples, max)
 			// sign: chamelon seems to always be -, CB seems to always be ±
 			let sign =''
 			if (isNegative && isPositive) {sign = '±'} else {
@@ -81,9 +79,14 @@ function get_domrect(METRIC) {
 				max = '< '+ sign +'0.' +'0'.repeat(z-1) +'1'
 			}
 			value = {
-				'movement_sizes': movesizes,
-				'properties': aProps.length == 8 ? 'all' : aProps.join(', '),
-				'range': max,
+				'properties': aProps.length == 8 ? 'all' : aProps.join(', '), // what changed
+				'range': max, // by how much
+			}
+			// add diffs to data
+			sDetail[isScope][METRIC +'_data'][k] = {
+				'diffs': oDiffs,
+				'data': oDomRect[k].data,
+				'methods': oDomRect[k].methods,
 			}
 		}
 		oDomRect[k].methods.forEach(function(method){tmpdata[method] = value})
