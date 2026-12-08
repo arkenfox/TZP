@@ -1176,7 +1176,6 @@ function get_window_props(METRIC) {
 				// this gives us a much more stable hash with and without NS/uBO tampering, but also allows false positives
 			data = data.filter(x => !aHas.includes(x))
 			data = data.concat(aHas)
-
 			if (isSmart) {
 				if (aTampered.length) {
 					// now we check tampered items not in possible
@@ -1197,6 +1196,7 @@ function get_window_props(METRIC) {
 							if ('string' == type && !aNoiseIgnore.includes(item)) {aNoise.push(item)}
 						})
 						if (aNoise.length) {
+							aTampered.push('+noise') // record entropy we picked up noise
 							aNoise.sort()
 							log_debug(18, METRIC +'_tampered_new_ignored', aNoise)
 							// remove noise (sorted + original don't matter)
