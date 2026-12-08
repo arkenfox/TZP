@@ -99,6 +99,7 @@ get_scr_initial()
 	// ToDo: u2717 has weird sizing on some platforms depending on what font is used
 let tick = '✓', // ✓ u2713, 🗸 u1F5F8
 	cross = 'X', //'X', ✗ u2717, 🗴 u1F5F4, 🞩 u1F7A9
+	tick0 = tick, cross0 = cross, green_tick0, red_cross0,// persistent health hashes
 	oSymbols = {}
 
 // notation
@@ -111,8 +112,10 @@ let bb_green, bb_red, bb_slider_red, bb_standard, bb_safer
 function setNotations(isBold = false) {
 	let health = 'health'+ (isBold ? ' bold ': '')
 	green_tick = sg+"<span class='"+ health +"'>"+ tick +'</span>'+sc,
+	green_tick0 = sg+"<span class='health'>"+ tick0 +'</span>'+sc,
 	green_benign = sg+"[<span class='"+ health +"'>"+ tick +'</span> benign]'+sc,
 	red_cross = sb+"<span class='"+ health +"'>"+ cross +'</span>'+ sc,
+	red_cross0 = sb+"<span class='health'>"+ cross0 +'</span>'+ sc,
 	red_benign = sb+"[<span class='"+ health +"'>"+ cross +'</span> benign]'+ sc,
 	sgtick = sg +"[<span class='"+ health +"'>"+ tick +'</span> ', 
 	sbx = sb +"[<span class='"+ health +"'>" + cross +'</span> ',
