@@ -256,8 +256,8 @@ const outputUserAudio = (METRIC) => new Promise(resolve => {
 							// {"oscillator": "f263f055", "oscillator_compressor": "c44a5db9"}
 							notation = sgtick+'ARM64/aarch64]'+sc
 						}
-					} else if ('' == hash) {
-						// ToDo: I need a 32bit platform
+					} else if ('1d489f4d' == hash) {
+						// {"oscillator": "e9f98e24", "oscillator_compressor": "57ca0712"}
 						notation = sgtick+'x86/i686/ARMv7]'+sc
 					}
 				} else {
@@ -271,7 +271,7 @@ const outputUserAudio = (METRIC) => new Promise(resolve => {
 							notation = sgtick+'ARM64/aarch64]'+sc
 						}
 					} else if ('' == hash) {
-						// ToDo: I need a 32bit platform
+						// ToDo: 32bit
 						notation = sgtick+'x86/i686/ARMv7]'+sc
 					}
 				}

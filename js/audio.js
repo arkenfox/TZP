@@ -186,8 +186,7 @@ const get_audio_offline = (METRIC) => new Promise(resolve => {
 							if ('cf2257ad' == hashC) {notation = sgtick+'x86_64/amd_64]'+sc
 							} else if ('3b6ba5d7' == hashC) {notation = sgtick+'ARM64/aarch64]'+sc}
 						} else {
-							// ToDo: I need a 32bit platform
-							if ('' == hashC) {notation = sgtick+'x86/i686/ARMv7]'+sc}
+							if ('966b9bf5' == hashC) {notation = sgtick+'x86/i686/ARMv7]'+sc}
 						}
 					} else {
 						// FF163+ 2093385 use faster exponentiation for compressor attack smoothing
@@ -195,7 +194,7 @@ const get_audio_offline = (METRIC) => new Promise(resolve => {
 							if ('f630795b' == hashC) {notation = sgtick+'x86_64/amd_64]'+sc
 							} else if ('2326ce2f' == hashC) {notation = sgtick+'ARM64/aarch64]'+sc}
 						} else {
-							// ToDo: I need a 32bit platform
+							// ToDo: 32bit + user [run] results
 							if ('' == hashC) {notation = sgtick+'x86/i686/ARMv7]'+sc}
 						}
 					}
