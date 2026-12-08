@@ -55,10 +55,17 @@ function get_domrect(METRIC) {
 					if (undefined == oDiffs[diff]) {oDiffs[diff] = [p]} else {oDiffs[diff].push(p)}
 				}
 			}
-			let multiples = []
+			// movement buckets can be unstable
+				// e.g. chameleon
+				// 2 groups ["bottom + right", "height + left + top + width + x + y"
+				// 3 groups ["bottom + right", "height + width", "left + top + x + y"]
+				// instead report 1 or 1+
+			let movement = []
 			for (const m of Object.keys(oDiffs)) {
-				if (oDiffs[m].length > 1) {multiples.push(oDiffs[m].join(' + '))}
+				if (oDiffs[m].length > 1) {movement.push(oDiffs[m].join(' + '))}
 			}
+			let movesizes = movement.length ? (1 == movement.length ? movement : '1+') : 'none'
+
 			//console.log(k, oDiffs, multiples, max)
 			// sign: chamelon seems to always be -, CB seems to always be ±
 			let sign =''
@@ -74,10 +81,9 @@ function get_domrect(METRIC) {
 				max = '< '+ sign +'0.' +'0'.repeat(z-1) +'1'
 			}
 			value = {
+				'movement_sizes': movesizes,
 				'properties': aProps.length == 8 ? 'all' : aProps.join(', '),
 				'range': max,
-				'same': (multiples.length ? multiples : 'none'),
-				'total': Object.keys(oDiffs).length
 			}
 		}
 		oDomRect[k].methods.forEach(function(method){tmpdata[method] = value})
