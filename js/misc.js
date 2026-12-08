@@ -1094,6 +1094,18 @@ function get_window_props(METRIC) {
 		// original: useful for analysis
 		dataOriginal = Object.getOwnPropertyNames(contentWindow)
 		sDetail[isScope][METRIC +'_original'] = dataOriginal
+
+		/* test typeof
+		let oTypes = {}
+		dataOriginal.forEach(function(key){
+			//let type = typeFn(window[key])
+			let type = typeof window[key]
+			if (undefined == oTypes[type]) {oTypes[type] = []}
+			oTypes[type].push(key)
+		})
+		console.log(oTypes)
+		//*/
+
 		// sorted: we use this in function_props
 		isProps = Object.getOwnPropertyNames(contentWindow)
 		isProps.sort()
@@ -1148,14 +1160,60 @@ function get_window_props(METRIC) {
 						isConsoleOpen = oIndex.console[0] == oIndex.PerformanceTiming[0] + 1 // new method
 					}
 				}
-
 				// tampered: filter items for console open etc
-				//    safer closed: Performance ... more items then Event
-				// standard closed: Performance + no Event...
-				//  BB/FF/ALL open: Performance then Event...
+					//    safer closed: Performance ... more items then Event
+					// standard closed: Performance + no Event...
+					//  BB/FF/ALL open: Performance then Event...
 				if (runSL) {data.push('fake')}
 				aTampered = data.slice(oIndex.Performance[0] +1)
 				aTampered = aTampered.filter(x => !aIgnore.includes(x))
+			}
+
+			let aHas = aPossible.filter(x => data.includes(x))
+			aHas = dedupeArray(aHas)
+			aHas.sort()
+			// always move all these to the end
+				// this gives us a much more stable hash with and without NS/uBO tampering, but also allows false positives
+			data = data.filter(x => !aHas.includes(x))
+			data = data.concat(aHas)
+
+			if (isSmart) {
+				if (aTampered.length) {
+					// now we check tampered items not in possible
+					let aTamperedNotInPossible = aTampered.filter(x => !aPossible.includes(x))
+					if (aTamperedNotInPossible.length) {
+						// check new tampered for noise
+							// e.g. chameleon adds a random property per FF session
+							// e.g. Fn83kan, R7qwi4, K7eqps, E1a3u3c, Pyvv7,,Rrmgz, Uqeijoj, Sztki
+							// what makes these unique is they are strings (and return themselves)
+						// a property picked up here may be persistent so we would lose possible entropy
+							// except an extension likely already exposes itself in other ways
+						// it's also not perfect: it only checks strings
+						// this is for some stability client-side: backend checks can be more in-depth
+						let aNoiseIgnore = ['name','status','origin'] // the only strings in gecko (+ blink) AFAICT
+						let aNoise = []
+						aTamperedNotInPossible.forEach(function(item){
+							let type = typeof contentWindow[item]
+							if ('string' == type && !aNoiseIgnore.includes(item)) {aNoise.push(item)}
+						})
+						if (aNoise.length) {
+							aNoise.sort()
+							log_debug(18, METRIC +'_tampered_new_ignored', aNoise)
+							// remove noise (sorted + original don't matter)
+							aTampered = aTampered.filter(x => !aNoise.includes(x))
+							aTamperedNotInPossible = aTamperedNotInPossible.filter(x => !aNoise.includes(x))
+							data = data.filter(x => !aNoise.includes(x))
+						}
+						if (aTamperedNotInPossible.length) { // length may have changed
+							isAlert = true
+							// don't record untrustworthy/lies - just collect tampered items
+								// maintaining is too burdensome: also many extensions can add extra tampered items
+								// e.g. AutocopySelection2Clipboard can trigger 'HTMLBodyElement','HTMLHeadElement','Selection'
+							log_debug(18, METRIC +'_tampered_new', aTamperedNotInPossible)
+						}
+					}
+				}
+				// add tampered data/display
 				if (aTampered.length) {
 					addDetail(METRIC +'_tampered', aTampered.sort())
 					tamperBtn = addButton(18, METRIC +'_tampered', aTampered.length +' tampered')
@@ -1163,28 +1221,6 @@ function get_window_props(METRIC) {
 				} else {
 					aTampered = ''
 					tamperHash = 'none'
-				}
-			}
-
-			let aHas = aPossible.filter(x => data.includes(x))
-			aHas = dedupeArray(aHas)
-			aHas.sort()
-			// always move all these to the end
-				// this gives us a much more stable hash with and without NS tampering, but also allows false positives
-			data = data.filter(x => !aHas.includes(x))
-			data = data.concat(aHas)
-
-			if (isSmart) {
-				// now we check tampered items not in possible
-				if (aTampered.length) {
-					let aTamperedNotInPossible = aTampered.filter(x => !aPossible.includes(x))
-					if (aTamperedNotInPossible.length) {
-						isAlert = true
-						// don't record untrustworthy/lies - just collect tampered items
-							// maintaining is too burdensome: also many extensions can add extra tampered items
-							// e.g. AutocopySelection2Clipboard can trigger 'HTMLBodyElement','HTMLHeadElement','Selection'
-						log_debug(18, METRIC +'_tampered_new', aTamperedNotInPossible)
-					}
 				}
 				// notate console: mark as likely if additional tampering
 				if (allowConsole && isDesktop) {
