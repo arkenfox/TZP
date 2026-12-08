@@ -1225,12 +1225,12 @@ function get_window_props(METRIC) {
 				MB : {
 					'linux': ['',''],
 					'mac': ['',''],
-					'windows': ['c138bec7','d1964865'] // 904, 903
+					'windows': ['efb6d80f','001461ad'] // 904, 903
 				},
 				TB : {
 					'linux': ['',''],
 					'mac': ['',''],
-					'windows': ['348f5698','5cb070b6'] // 878, 877
+					'windows': ['d84d8fba','006ea9d8'] // 878, 877
 				},
 			}
 			let key = isTB ? 'TB' : 'MB'
