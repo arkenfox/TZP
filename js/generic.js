@@ -52,8 +52,10 @@ function setSymbolsRandom() {
 	// note: make sure neither is a subset of the other
 		// if (health.includes(tick)) {countSuccess++} <- with '=','!=' a fail would be counted as a pass
 	let aPairs = [
-		['✓','X'], // current
-		[':)','˙◠˙', true], ['△','▽', true], ['▲','▼'], ['==','!=', true],
+		[tick0, cross0], // original
+		[':)','˙◠˙', true], //[':)','°◠°', true],
+		['△','▽', true], ['▲','▼'], ['==','!=', true],
+
 	]
 	// i.e: multiplier 6 = 0-5 inclusive
 	// we use floor, not round, so each number has an even chance
@@ -1912,8 +1914,8 @@ function json_highlight(json, clrValues = false, target = '') {
 					cls = 'string';
 				} else if (clrSymbols) {
 					cls =''
-					match = match.replace(tick, green_tick)
-					match = match.replace(cross, red_cross)
+					match = match.replace(tick0, green_tick0)
+					match = match.replace(cross0, red_cross0)
 				} else {
 					return match
 				}
@@ -2325,7 +2327,7 @@ function output_health(scope) {
 				let sect = target[metric][0]
 				let isPass = target[metric][1]
 				if (isPass) {countPass++}
-				let symbol = isPass ? tick : cross
+				let symbol = isPass ? tick0 : cross0 // use original for hash persistence
 				let sub = isPass ? '_pass' : '_fail'
 				// lookup
 				let data = lookup_health(sect, metric, scope, isPass)
