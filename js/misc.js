@@ -1071,19 +1071,12 @@ function get_window_props(METRIC) {
 	isProps = [] // reset: used to build function proprties
 
 	let id = 'iframe-window-version'
-
 	try {
 		// create & append
 		let el = document.createElement('iframe')
 		el.setAttribute('id', id)
 		el.setAttribute('style', 'display: none')
-		/* ToDo: investigate
-		if (isBlink) {
-			// content scripts never run in frames like this
-			// javascript:undefined, javascript:null as long as it's not a string
-			el.setAttribute('src', 'javascript:false')
-		}
-		//*/
+		el.setAttribute('src', 'javascript:false') // block content scripts
 		if (!runSE) {document.body.appendChild(el)}
 		// get props
 		iframe = dom[id]
