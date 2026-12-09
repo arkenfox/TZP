@@ -290,7 +290,7 @@ function set_isLanguageSmart() {
 	if ('mac' == isOS) {
 		languagesSupported['ja'].push('ja-JP')
 		localesSupported['ja-JP'] = localesSupported.ja
-		delete localesSupported['ja']
+		//delete localesSupported['ja'] // this will be fixed at some point, so future-proof and don't delete
 	}
 	if (isMB) {
 		// 22 of 38 supported
@@ -1677,6 +1677,7 @@ function get_timezone_offset(METRIC) {
 				} else if ('iframe' == k) {
 					let el = document.createElement('iframe')
 					el.setAttribute('id', id)
+					el.setAttribute('src', 'javascript:false') // block content scripts
 					document.body.appendChild(el)
 					let target = el.contentDocument
 					value = target.lastModified // contentWindow.document

@@ -41,7 +41,6 @@ function get_domrect(METRIC) {
 		if (zErr == k) {value = zErr
 		} else if ('642e7ef0' == k) {value = 'trustworthy'; countPass = oDomRect[k]['methods'].length
 		} else {
-			value = zLIE
 			// analyse noise
 			let oDiffs = {}, aProps = [], max = 0
 			let isNegative = false, isPositive = false
@@ -55,6 +54,7 @@ function get_domrect(METRIC) {
 					if (undefined == oDiffs[diff]) {oDiffs[diff] = [p]} else {oDiffs[diff].push(p)}
 				}
 			}
+
 			// there are only 3 unique non-tampered values because we use a square inset the same x/y
 			// if extensions use a seed on the value, we should only get 3 diffs, except the random
 				// shift could repeat: e.g. e.g. chameleon
@@ -62,8 +62,8 @@ function get_domrect(METRIC) {
 				// 3 groups ["bottom + right", "height + width", "left + top + x + y"]
 			// otherwise the extension could shift also based on property
 				// e.g. canvasblocker 6 diffs (it pairs "left + x" and "top + right")
-			// I think it's almost impossible to create a stable metric here to reflect
-				// what properties are paired/grouped
+			// I think it's almost impossible to create a fully stable metric here to reflect
+				// what properties are paired/grouped, even if we base it on a bucketized diff and/or max value
 
 			// sign: chamelon seems to always be -, CB seems to always be ±
 			let sign =''
