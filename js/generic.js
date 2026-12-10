@@ -46,6 +46,52 @@ function isProxyLie(value) {
 	if (isSmart || isSmartDataMode) {return sData[SECT99].includes(value)}
 	return false
 }
+function setRandomEmoji(item) {
+	// gecko desktop only
+	if (!isGecko || !isDesktop) {return}
+	// coin toss if you get one
+	if (Math.random() >= 0.5) {return}
+	// way better in light mode (i.e TZP has dark background)
+		// note: prefers-color-scheme can be toggled after the fact
+	let pcs = false
+	try {pcs = window.matchMedia('(prefers-color-scheme:light)').matches} catch(e) {}
+	if (false === pcs) {return}
+
+	let aEmoji = [
+	// v1 2015
+		'1F408', // cat
+		'1F413', // rooster
+		'1F427', // penguin
+		'1F433', // spouting whale
+		'1F344', // shroom
+		'1F69C', // tractor
+	// v3 2016
+		'1F989', // owl
+		'1F98B', // butterfly
+		'1F98E', // lizard
+	// v5 2017
+		'1F996', // trex
+	// v11 2018
+		'1F99C', // parrot
+		'1F99A', // peacock
+		'1F9F8', // teddy bear
+	// v13 2020
+		'1F9A4', // dodo
+	]
+	let aBoxes = ['00','01',30,40,60,61,70,71,80,81,90,91,100,101,110,120,140,141,150,161,180]
+
+	// random emoji
+	if (undefined == item) {
+		let x = Math.floor(Math.random() * (aEmoji.length))
+		item = aEmoji[x]
+	}
+	let value = String.fromCodePoint('0x'+item)
+	// random position
+	let y = Math.floor(Math.random() * (aBoxes.length))
+	// currently 14 emoji x 21 positions: 294 results
+	try {dom['box'+ aBoxes[y]].innerHTML = value} catch(e) {}
+	return [aBoxes[y], value]
+}
 function setSymbolsRandom() {
 	// we can have a little fun
 		// stick to monochrome characters | solids can be overbearing but not if small/narrow
@@ -1814,6 +1860,7 @@ const get_isDataURI = () => new Promise(resolve => {
 		parent.postMessage({type: 'dataURI', data: {`+ isDataURIKeys +`}}, '*');
 		<\/script></body></html>`
 	const dataUri = 'data:text/html,' + encodeURIComponent(innerDoc)
+	try {dom.tzpDataURI.setAttribute('src', 'javascript:false')} catch(e) {} // block content scripts
 	dom.tzpDataURI.src = dataUri
 
 	// check
@@ -3150,6 +3197,7 @@ function outputSection(id, isResize = false) {
 	// if MB swap kit for cookie
 	// set basic mode if required
 	if (gLoad) {
+		setRandomEmoji()
 		try {
 			if (isTB && 'android' !== isOS) {
 				let target = document.body
@@ -3567,3 +3615,4 @@ function run_immediate() {
 }
 
 run_immediate()
+
