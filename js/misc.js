@@ -828,6 +828,15 @@ const get_recursion = (METRIC) => new Promise(resolve => {
 	// sometimes, at least on blink, I can get a different result on first run
 	// per tab or per session: e.g. i get 17 (incorrect) then 12 (stable)
 	// easily reproducible for me on file:// - 99% sure I saw this on https
+
+	function exit() {
+		// increasingly unstable on android e.g. with cold sessions, pull. to refresh etc
+		let display = isDesktop ? isRecursion[0] : zNA + s99 +' ['+ isRecursion[0] +']'+ sc
+		let data = isDesktop ? isRecursion[1] : zNA
+		addBoth(18, METRIC, display,'','', data)
+		return resolve()
+	}
+
 	if (gLoad) {
 		// if page load run it again and compare
 			// if different log a global alert so I know what's happening
@@ -840,12 +849,10 @@ const get_recursion = (METRIC) => new Promise(resolve => {
 			if (initialR !== newR) {
 				log_debug(SECTG, METRIC, 'initial: '+ initialR +' | new: '+ newR, isScope, true)
 			}
-			addBoth(18, METRIC, isRecursion[0],'','', isRecursion[1])
-			return resolve()
+			exit()
 		})
 	} else {
-		addBoth(18, METRIC, isRecursion[0],'','', isRecursion[1])
-		return resolve()
+		exit()
 	}
 })
 
