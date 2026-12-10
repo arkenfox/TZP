@@ -53,7 +53,7 @@
 		<iframe id="tzpScaledImage" width="100" height="30"></iframe>
 		<iframe id="tzpXMLunstyled" width="20" height="30"></iframe>
 		<iframe id="tzpXSLT" width="40" height="30"></iframe>
-			<!-- blink at least: content scripts can't run if javascript:false
+			<!-- gecko+blink at least: content scripts (e.g. uBO's aopr or set) can't run if javascript:false
 			or null or undefined etc as long as it's not a string --> 
 		<iframe id="tzpIframe" src="javascript:false" width="0" height="0"></iframe>
 		<iframe id="tzpDataURI" src="javascript:false" width="0" height="0"></iframe>
@@ -173,8 +173,11 @@
 		<col width="27%"><col width="73%">
 		<thead><tr><th colspan="2"><a name="finger"></a>
 			<div class="nav-title"><a href="#finger">loose <span class="perf"><sup>1</sup></span> fingerprints</a>
-			<div class="nav-up"><a href="#top">&#9650;</a> <span class="c perf" id="perfAll"></span></div>
-			<div class="nav-down"><a href="#screend">&#9660;</a></div></div>
+				<div class="nav-top-left" id="box00"></div>
+				<div class="nav-up"><a href="#top">&#9650;</a> <span class="c perf" id="perfAll"></span></div>
+				<div class="nav-down"><a href="#screend">&#9660;</a></div>
+				<div class="nav-top-right" id="box01"></div>
+			</div>
 		</th></tr></thead>
 		<tr><td>
 			<div class="btn-left"><span class="btn btn0" onClick="outputSection(`all`)">[ re-run ]</span></div>
@@ -485,9 +488,11 @@
 		<col width="31%"><col width="69%">
 		<thead><tr><th colspan="2"><a name="feature"></a>
 			<div class="nav-title"><a href="#feature">feature detection</a>
-			<div class="nav-up"><a href="#ua">&#9650;</a> <span class="c perf" id="perffeature"></span></div>
-			<div class="nav-down"><a href="#regiond">&#9660;</a></div>
-			<div class="nav-right"><a name="featured"></a></div></div>
+				<div class="nav-top-left" id="box30"></div>
+				<div class="nav-up"><a href="#ua">&#9650;</a> <span class="c perf" id="perffeature"></span></div>
+				<div class="nav-down"><a href="#regiond">&#9660;</a></div>
+				<div class="nav-right"><a name="featured"></a></div>
+			</div>
 		</th></tr></thead>
 		<tr><td colspan="2" class="intro"><span class="normal">
 			<span class="no_color">These tests are to show that you cannot hide your engine
@@ -535,9 +540,11 @@
 		<col width="31%"><col width="69%">
 		<thead><tr><th colspan="2"><a name="region"></a>
 			<div class="nav-title"><a href="#region">region</a>
-			<div class="nav-up"><a href="#feature">&#9650;</a> <span class="c perf" id="perfregion"></span></div>
-			<div class="nav-down"><a href="#headersd">&#9660;</a></div>
-			<div class="nav-right"><a name="regiond"></a></div></div>
+				<div class="nav-top-left" id="box40"></div>
+				<div class="nav-up"><a href="#feature">&#9650;</a> <span class="c perf" id="perfregion"></span></div>
+				<div class="nav-down"><a href="#headersd">&#9660;</a></div>
+				<div class="nav-right"><a name="regiond"></a></div>
+			</div>
 		</th></tr></thead>
 		<tr><td colspan="2" class="secthash">
 			<div class="btn-left"><span class="btn4 btn" onClick="outputSection(4)">[ re-run ]</span></div>
@@ -706,9 +713,12 @@
 		<col width="31%"><col width="69%">
 		<thead><tr><th colspan="2"><a name="storage"></a>
 			<div class="nav-title"><a href="#storage">cookies & storage</a>
-			<div class="nav-up"><a href="#headers">&#9650;</a> <span class="c perf" id="perfstorage"></span></div>
-			<div class="nav-down"><a href="#devicesd">&#9660;</a></div>
-			<div class="nav-right"><a name="storaged"></a></div></div>
+				<div class="nav-top-left" id="box60"></div>
+				<div class="nav-up"><a href="#headers">&#9650;</a> <span class="c perf" id="perfstorage"></span></div>
+				<div class="nav-down"><a href="#devicesd">&#9660;</a></div>
+				<div class="nav-right"><a name="storaged"></a></div>
+				<div class="nav-top-right" id="box61"></div>
+			</div>
 		</th></tr></thead>
 		<tr><td colspan="2" class="secthash">
 			<div class="btn-left"><span class="btn6 btn" onClick="outputSection(6)">[ re-run ]</span></div>
@@ -747,9 +757,12 @@
 		<col width="31%"><col width="69%">
 		<thead><tr><th colspan="2"><a name="devices"></a>
 			<div class="nav-title"><a href="#devices">devices & hardware</a>
-			<div class="nav-up"><a href="#storage">&#9650;</a> <span class="c perf" id="perfdevices"></span></div>
-			<div class="nav-down"><a href="#svgd">&#9660;</a></div>
-			<div class="nav-right"><a name="devicesd"></a></div></div>
+				<div class="nav-top-left" id="box70"></div>
+				<div class="nav-up"><a href="#storage">&#9650;</a> <span class="c perf" id="perfdevices"></span></div>
+				<div class="nav-down"><a href="#svgd">&#9660;</a></div>
+				<div class="nav-right"><a name="devicesd"></a></div>
+				<div class="nav-top-right" id="box71"></div>
+			</div>
 		</th></tr></thead>
 		<tr><td colspan="2" class="secthash">
 			<div class="btn-left"><span class="btn7 btn" onClick="outputSection(7)">[ re-run ]</span></div>
@@ -791,9 +804,12 @@
 		<col width="31%"><col width="69%">
 		<thead><tr><th colspan="2"><a name="svg"></a>
 			<div class="nav-title"><a href="#svg">svg</a>
-			<div class="nav-up"><a href="#devices">&#9650;</a> <span class="c perf" id="perfsvg"></span></div>
-			<div class="nav-down"><a href="#canvasd">&#9660;</a></div>
-			<div class="nav-right"><a name="svgd"></a></div></div>
+				<div class="nav-top-left" id="box80"></div>
+				<div class="nav-up"><a href="#devices">&#9650;</a> <span class="c perf" id="perfsvg"></span></div>
+				<div class="nav-down"><a href="#canvasd">&#9660;</a></div>
+				<div class="nav-right"><a name="svgd"></a></div>
+				<div class="nav-top-right" id="box81"></div>
+			</div>
 		</th></tr></thead>
 		<tr><td>test</td><td class="mono">result</td></tr>
 	</table>
@@ -803,9 +819,12 @@
 		<col width="31%"><col width="69%">
 		<thead><tr><th colspan="2"><a name="canvas"></a>
 			<div class="nav-title"><a href="#canvas">canvas</a>
-			<div class="nav-up"><a href="#svg">&#9650;</a> <span class="c perf" id="perfcanvas"></span></div>
-			<div class="nav-down"><a href="#webgld">&#9660;</a></div>
-			<div class="nav-right"><a name="canvasd"></a></div></div>
+				<div class="nav-top-left" id="box90"></div>
+				<div class="nav-up"><a href="#svg">&#9650;</a> <span class="c perf" id="perfcanvas"></span></div>
+				<div class="nav-down"><a href="#webgld">&#9660;</a></div>
+				<div class="nav-right"><a name="canvasd"></a></div>
+				<div class="nav-top-right" id="box91"></div>
+			</div>
 		</th></tr></thead>
 		<tr><td colspan="2" class="intro"><span class="normal no_color">These tests are checking for
 			protection, not entropy.<span id="basiccanvas"></span> [ R ] denotes random canvas per section run.</span></td></tr>
@@ -884,9 +903,12 @@
 		<col width="31%"><col width="69%">
 		<thead><tr><th colspan="2"><a name="webgl"></a>
 			<div class="nav-title"><a href="#webgl">webgl & webgpu</a>
-			<div class="nav-up"><a href="#canvas">&#9650;</a> <span class="c perf" id="perfwebgl"></span></div>
-			<div class="nav-down"><a href="#audiod">&#9660;</a></div>
-			<div class="nav-right"><a name="webgld"></a></div></div>
+				<div class="nav-top-left" id="box100"></div>
+				<div class="nav-up"><a href="#canvas">&#9650;</a> <span class="c perf" id="perfwebgl"></span></div>
+				<div class="nav-down"><a href="#audiod">&#9660;</a></div>
+				<div class="nav-right"><a name="webgld"></a></div>
+				<div class="nav-top-right" id="box101"></div>
+			</div>
 		</th></tr></thead>
 		<tr><td colspan="2" class="secthash">
 			<div class="btn-left"><span class="btn10 btn" onClick="outputSection(10)">[ re-run ]</span></div>
@@ -921,9 +943,11 @@
 		<col width="31%"><col width="69%">
 		<thead><tr><th colspan="2"><a name="audio"></a>
 			<div class="nav-title"><a href="#audio">audio</a>
-			<div class="nav-up"><a href="#webgl">&#9650;</a> <span class="c perf" id="perfaudio"></span></div>
-			<div class="nav-down"><a href="#fontsd">&#9660;</a></div>
-			<div class="nav-right"><a name="audiod"></a></div></div>
+				<div class="nav-top-left" id="box110"></div>
+				<div class="nav-up"><a href="#webgl">&#9650;</a> <span class="c perf" id="perfaudio"></span></div>
+				<div class="nav-down"><a href="#fontsd">&#9660;</a></div>
+				<div class="nav-right"><a name="audiod"></a></div>
+			</div>
 		</th></tr></thead>
 		<tr><td colspan="2" class="secthash">
 			<div class="btn-left"><span class="btn11 btn" onClick="outputSection(11)">[ re-run ]</span></div>
@@ -956,9 +980,11 @@
 		<col width="31%"><col width="69%">
 		<thead><tr><th colspan="2"><a name="fonts"></a>
 			<div class="nav-title"><a href="#fonts">fonts</a>
-			<div class="nav-up"><a href="#audio">&#9650;</a> <span class="c perf" id="perffonts"></span></div>
-			<div class="nav-down"><a href="#codecsd">&#9660;</a></div>
-			<div class="nav-right"><a name="fontsd"></a></div></div>
+				<div class="nav-top-left" id="box120"></div>
+				<div class="nav-up"><a href="#audio">&#9650;</a> <span class="c perf" id="perffonts"></span></div>
+				<div class="nav-down"><a href="#codecsd">&#9660;</a></div>
+				<div class="nav-right"><a name="fontsd"></a></div>
+			</div>
 		</th></tr></thead>
 		<tr><td colspan="2" class="secthash">
 			<div class="btn-left"><span class="btn12 btn" onClick="outputSection(12)">[ re-run ]</span></div>
@@ -1063,9 +1089,12 @@
 		<col width="31%"><col width="69%">
 		<thead><tr><th colspan="2"><a name="css"></a>
 			<div class="nav-title"><a href="#css">css</a>
-			<div class="nav-up"><a href="#codecs">&#9650;</a> <span class="c perf" id="perfcss"></span></div>
-			<div class="nav-down"><a href="#elementsd">&#9660;</a></div>
-			<div class="nav-right"><a name="cssd"></a></div></div>
+				<div class="nav-top-left" id="box140"></div>
+				<div class="nav-up"><a href="#codecs">&#9650;</a> <span class="c perf" id="perfcss"></span></div>
+				<div class="nav-down"><a href="#elementsd">&#9660;</a></div>
+				<div class="nav-right"><a name="cssd"></a></div>
+				<div class="nav-top-right" id="box141"></div>
+			</div>
 		</th></tr></thead>
 		<tr><td colspan="2" class="secthash">
 			<div class="btn-left"><span class="btn14 btn" onClick="outputSection(14)">[ re-run ]</span></div>
@@ -1136,8 +1165,8 @@
 	<table id="tb15">
 		<col width="31%"><col width="69%">
 		<thead><tr><th colspan="2"><a name="elements"></a>
-			<div class="nav-title">
-				<a href="#elements">elements</a>
+			<div class="nav-title"><a href="#elements">elements</a>
+				<div class="nav-top-left" id="box150"></div>
 				<div class="nav-up"><a href="#css">&#9650;</a> <span class="c perf" id="perfelements"></span></div>
 				<div class="nav-down"><a href="#securityd">&#9660;</a></div>
 				<div class="nav-right"><a name="elementsd"></a></div>
@@ -1174,9 +1203,11 @@
 		<col width="31%"><col width="69%">
 		<thead><tr><th colspan="2"><a name="security"></a>
 			<div class="nav-title"><a href="#security">security</a>
-			<div class="nav-up"><a href="#elements">&#9650;</a> <span class="c perf" id="perfsecurity"></span></div>
-			<div class="nav-down"><a href="#timingd">&#9660;</a></div>
-			<div class="nav-right"><a name="securityd"></a></div></div>
+				<div class="nav-up"><a href="#elements">&#9650;</a> <span class="c perf" id="perfsecurity"></span></div>
+				<div class="nav-down"><a href="#timingd">&#9660;</a></div>
+				<div class="nav-right"><a name="securityd"></a></div>
+				<div class="nav-top-right" id="box161"></div>
+			</div>
 		</th></tr></thead>
 		<tr><td colspan="2" class="secthash">
 			<div class="btn-left"><span class="btn99 btn" style="cursor: default;">[ re-run ]</span></div>
@@ -1239,9 +1270,11 @@
 		<col width="31%"><col width="69%">
 		<thead><tr><th colspan="2"><a name="misc"></a>
 			<div class="nav-title"><a href="#misc">miscellaneous</a>
-			<div class="nav-up"><a href="#timing">&#9650;</a> <span class="c perf" id="perfmisc"></span></div>
-			<div class="nav-down"><a href="#theend">&#9660;</a></div>
-			<div class="nav-right"><a name="miscd"></a></div></div>
+				<div class="nav-top-left" id="box180"></div>
+				<div class="nav-up"><a href="#timing">&#9650;</a> <span class="c perf" id="perfmisc"></span></div>
+				<div class="nav-down"><a href="#theend">&#9660;</a></div>
+				<div class="nav-right"><a name="miscd"></a></div>
+			</div>
 		</th></tr></thead>
 		<tr><td colspan="2" class="secthash">
 			<div class="btn-left"><span class="btn18 btn" onClick="outputSection(18)">[ re-run ]</span></div>
