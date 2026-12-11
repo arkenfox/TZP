@@ -1083,7 +1083,9 @@ function get_window_props(METRIC) {
 		let el = document.createElement('iframe')
 		el.setAttribute('id', id)
 		el.setAttribute('style', 'display: none')
-		el.setAttribute('src', 'javascript:false') // block content scripts
+		if (isJSNull) {
+			el.setAttribute('src', 'javascript:false') // block content scripts
+		}
 		if (!runSE) {document.body.appendChild(el)}
 		// get props
 		iframe = dom[id]
