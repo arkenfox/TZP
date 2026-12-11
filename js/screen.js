@@ -1363,7 +1363,7 @@ const get_scr_position_window = (METRIC) => new Promise(resolve => {
 		// ignore android
 		let value = x
 		if (isDesktop && 'number' == typeCheck) {
-			// record new value, display both if different0	
+			// record new value, display both if different
 			// ToDo: perhaps bucketize it a lot more
 			let diff = Math.abs(x)
 			// brave randomizes using 0, but we want a stable result so e.g. 3,0 == 2,6
@@ -1719,9 +1719,7 @@ const get_agent = (METRIC, os = isOS) => new Promise(resolve => {
 				addProxyLie('Navigator.'+ p)
 				// static we only check against expected: tampering is already recorded in
 				// prototype lies and there is no need to record untrustworthy if it's expected
-				if ('skip' !== expected) {
-					str = ('FAKE '+ str).trim()
-				}
+				if ('skip' !== expected) {str = ('FAKE '+ str).trim()}
 			}
 			let typeCheck = typeFn(str, true), expectedType = 'string'
 			if (!isGecko) {
@@ -1749,6 +1747,7 @@ const get_agent = (METRIC, os = isOS) => new Promise(resolve => {
 		// still notate slent fails so our count makes sense
 		let isLies = reported !== expected
 		let notation = (isErr || isLies) ? rfp_red : ''
+		if (rfp_red == notation) {countFail++}
 		addDisplay(2, METRIC +'_'+ property, reported, '', notation, (isErr ? false : isLies))
 		let fpvalue = isErr ? zErr : (isSmart && isLies ? zLIE : reported)
 		if (zLIE == fpvalue) {log_known(2, METRIC +'_'+ property, reported)}
@@ -1815,7 +1814,6 @@ const get_agent = (METRIC, os = isOS) => new Promise(resolve => {
 	// add lookup
 	addDetail('agent_reported', oReported) // add reported for matching/compares: e.g. iframes
 	// add metric
-	for (const k of Object.keys(oData)) {if (zLIE == oData[k] || zErr == oData[k]) {countFail++}} // count failures
 	let strCount = (0 == countFail ? sg : sb) +'['+ countSuccess +'/'+ (countFail + countSuccess) +']'+ sc
 	let agentnotation = (0 == countFail ? silent_rfp_green : silent_rfp_red)
 	addBoth(2, METRIC, mini(oData), addButton(2, METRIC), agentnotation + strCount, oData)
@@ -2071,7 +2069,7 @@ const outputFD = () => new Promise(resolve => {
 	// line ending size: can differ between platforms: e.g. 4 on windows, 3 on linux
 	m = 'os_line_ending'
 	try {
-		value = new Blob(["a\nb"], { endings: "native" }).size
+		value = new Blob(['a\nb'], {endings: 'native'}).size
 	} catch (e) {
 		log_error(3, METRIC +'_'+ m, e); value = zErr
 	}
@@ -2177,6 +2175,7 @@ const outputScreen = (isResize = false) => new Promise(resolve => {
 	if (gRun && sectionIgnore.includes('screen')) {return resolve()}
 
 	let isElementFS = document.fullscreen || document.webkitIsFullscreen || false
+	try {dom.tzpIframe.setAttribute('src', 'javascript:false')} catch(e) {} // block content scripts
 	Promise.all([
 		get_scr_position_screen('position_screen'),
 		get_scr_position_window('position_window'),
