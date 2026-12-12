@@ -323,7 +323,7 @@ const get_canvas_copyto = (sizeW, sizeH, source ='') => new Promise(resolve => {
 						try {
 							if (undefined == window.VideoFrame) {throw 'undefined'}
 							if (runST) {foo++} // use runST to match other canvas
-							var canvas = getKnownGet()
+							var canvas = getKnown()
 							// https://developer.mozilla.org/en-US/docs/Web/API/VideoFrame/format
 							var frame = new VideoFrame(canvas, {timestamp: 0, format: 'RGBA'})
 							let imageData = new Uint8Array(pixelcount * 4)
@@ -357,7 +357,7 @@ const get_canvas_copyto = (sizeW, sizeH, source ='') => new Promise(resolve => {
 						try {
 							if (runST) {foo++} // use runST to match other canvas
 							if (undefined == window.VideoFrame) {throw 'undefined'}
-							var canvas = getKnownGetSolid()
+							var canvas = getKnownSolid()
 							var frame = new VideoFrame(canvas, {timestamp: 0, format: 'RGBA'})
 							let imageData = new Uint8Array(pixelcount * 4)
 							Promise.all([
@@ -382,7 +382,7 @@ const get_canvas_copyto = (sizeW, sizeH, source ='') => new Promise(resolve => {
 					}
 				},
 			];
-			function getKnownGet(){
+			function getKnown(){
 				let canvas = document.createElement('canvas')
 				canvas.width = sizeW; canvas.height = sizeH
 				let ctx = canvas.getContext('2d')
@@ -406,29 +406,25 @@ const get_canvas_copyto = (sizeW, sizeH, source ='') => new Promise(resolve => {
 						}
 					}
 				}
-				return canvas // return canvas not context
+				oCanvasInfo.draws.copyTo.push(source +' '+ testNo +' image')
+				return canvas
 			}
-			function getKnownGetSolid(){
+			function getKnownSolid(){
 				let canvas = document.createElement('canvas')
 				canvas.width = sizeW; canvas.height = sizeH
 				let ctx = canvas.getContext('2d')
 				ctx.fillStyle = 'rgba('+ oCanvasInfo.draw_solid +')'
 				ctx.fillRect(0, 0, sizeW, sizeH)
-				return canvas // return canvas not context
+				oCanvasInfo.draws.copyTo.push(source +' '+ testNo +' solid')
+				return canvas
 			}
 			var finished = Promise.all(outputs.map(function(output){
 				return new Promise(function(resolve, reject){
 					var displayValue
-					try {
-						var supported = undefined !== window.VideoFrame
-						if (supported){
-							displayValue = output.value()
-						} else {
-							// return zNA instead of an error if unsupported
-							oErrors[output.name] = zNA; displayValue = zNA
-						}
-					} catch(e) {
-						oErrors[output.name] = e+''; displayValue = zErr
+					if (supported){
+						displayValue = output.value()
+					} else {
+						oErrors[output.name] = zNA; displayValue = zNA
 					}
 					Promise.resolve(displayValue).then(function(displayValue){
 						output.displayValue = displayValue
@@ -445,6 +441,8 @@ const get_canvas_copyto = (sizeW, sizeH, source ='') => new Promise(resolve => {
 
 	let oData = {}, oErrors = {}, oRaw = {}, pixelcount = oCanvasInfo.pixelcount
 	oData['copyTo'+ source] = {}; oData['copyTo_solid'+ source] = {}
+	let supported = undefined !== window.VideoFrame
+
 	Promise.all([
 		known.createHashes(0, source),
 		known.createHashes(1, source),
@@ -463,8 +461,7 @@ const get_canvas_copyto = (sizeW, sizeH, source ='') => new Promise(resolve => {
 			if (undefined !== oErrors[k]) {
 				hash = oErrors[k]; oRaw[k] = hash
 				oRaw[k +'_match'] = zNA == hash ? hash : zErr
-				let spaces = k.includes('_solid') ? '     ' : '' // align RFP notation if solid
-				if (zNA == hash) {notation = spaces + rfp_green}
+				if (zNA == hash) {notation = rfp_green}
 				addBoth(9, prefix + k, hash,'', notation, (zNA == hash ? '' : zErrLog)) // don't log zNA as errors
 			} else {
 				// persistent or per execution || no errors so we muct have two results
@@ -513,7 +510,7 @@ const get_canvas_getimage = (sizeW, sizeH, source = '') => new Promise(resolve =
 						// don't retest on errors
 						if (undefined !== oErrors[METRIC]) {return zErr}
 						try {
-							var context = getKnownGet()
+							var context = getKnown()
 							let imageData = context.getImageData(0,0, sizeW, sizeH)
 							if (runST) {imageData = null} else if (runSI) {imageData = {}}
 							if ('object' !== typeFn(imageData, true)) {throw zErrType + typeFn(imageData)}
@@ -537,7 +534,7 @@ const get_canvas_getimage = (sizeW, sizeH, source = '') => new Promise(resolve =
 						// don't retest on errors
 						if (undefined !== oErrors[METRIC]) {return zErr}
 						try {
-							var context = getKnownGetSolid()
+							var context = getKnownSolid()
 							let imageData = context.getImageData(0,0, sizeW, sizeH)
 							if (runST) {imageData = null} else if (runSI) {imageData = {}}
 							if ('object' !== typeFn(imageData, true)) {throw zErrType + typeFn(imageData)}
@@ -552,7 +549,7 @@ const get_canvas_getimage = (sizeW, sizeH, source = '') => new Promise(resolve =
 					}
 				},
 			];
-			function getKnownGet(){
+			function getKnown(){
 				let canvas
 				if ('_nowindow' == source) {
 					let doc = document.implementation.createHTMLDocument('')
@@ -597,33 +594,24 @@ const get_canvas_getimage = (sizeW, sizeH, source = '') => new Promise(resolve =
 						}
 					}
 				}
+				oCanvasInfo.draws.getImageData.push(source +' '+ testNo +' image')
 				return ctx
 			}
-			function isSupported(output){
-				let key = 'getImageData'
-				let property = '_offscreen' == source ? 'OffscreenCanvasRenderingContext2D' : 'CanvasRenderingContext2D'
-				return !!(window[property]? window[property]: window.HTMLCanvasElement).prototype[key]
-			}
-			function getKnownGetSolid(){
+			function getKnownSolid(){
 				let canvas = dom.tzpCanvasGetSolid
 				let ctx = canvas.getContext('2d')
 				ctx.fillStyle = 'rgba('+ oCanvasInfo.draw_solid +')'
 				ctx.fillRect(0, 0, sizeW, sizeH)
+				oCanvasInfo.draws.getImageData.push(source +' '+ testNo +' solid')
 				return ctx
 			}
-
 			var finished = Promise.all(outputs.map(function(output){
 				return new Promise(function(resolve, reject){
 					var displayValue
-					try {
-						var supported = output.supported? output.supported(): isSupported(output);
-						if (supported){
-							displayValue = output.value()
-						} else {
-							oErrors[output.name] = zNA; displayValue = zNA
-						}
-					} catch(e) {
-						oErrors[output.name] = e+''; displayValue = zErr
+					if (supported){
+						displayValue = output.value()
+					} else {
+						oErrors[output.name] = zNA; displayValue = zNA
 					}
 					Promise.resolve(displayValue).then(function(displayValue){
 						output.displayValue = displayValue
@@ -641,6 +629,9 @@ const get_canvas_getimage = (sizeW, sizeH, source = '') => new Promise(resolve =
 	let oData = {}, oErrors = {}, oRaw = {}, isDoc = '_doc' == source
 	oData['getImageData'+ source] = {}
 	if (isDoc) {oData['getImageData_solid'] = {}}
+	// we only need check support once
+	let property = '_offscreen' == source ? 'OffscreenCanvasRenderingContext2D' : 'CanvasRenderingContext2D'
+	let supported = !!(window[property]? window[property]: window.HTMLCanvasElement).prototype['getImageData']
 
 	Promise.all([
 		known.createHashes(0, source),
@@ -664,15 +655,16 @@ const get_canvas_getimage = (sizeW, sizeH, source = '') => new Promise(resolve =
 			let hash, data ='', notation = rfp_red, notationExtra = ''
 			if (undefined !== oErrors[k]) {
 				hash = oErrors[k]; data = zErr
-				// cleanup unsupported: e.g. servo, else log the error
-				if (zNA == hash) {data =''} else {log_error(9, metric, hash)}
+				// cleanup unsupported
+				if (zNA == hash) {data =''}
 				oRaw[k] = hash
 				oRaw[k +'_match'] = zNA == hash ? hash : data
-				addDisplay(9, metric, hash,'', notation)
+				let display = zNA == hash ? hash : log_error(9, metric, hash)
+				addDisplay(9, metric, display,'', notation)
 				if (isSolidTest) {
-					addData(9, metric, hash)
+					addData(9, metric, (zNA == hash ? hash : data))
 				} else {
-					oCanvasInfo.summary['getImageData'][k] = {'health': notation, 'result': hash}
+					oCanvasInfo.summary['getImageData'][k] = {'health': notation, 'result': (zNA == hash ? hash : data)}
 				}
 			} else {
 				// persistent or per execution || no errors so we muct have two results
@@ -710,7 +702,7 @@ const get_canvas_getimage = (sizeW, sizeH, source = '') => new Promise(resolve =
 					addBoth(9, metric, hash,'', notation, data)
 				} else {
 					addDisplay(9, metric, hash,'', notation)
-					oCanvasInfo.summary['getImageData'][k] = {'health': notation, 'result': data}
+					oCanvasInfo.summary['getImageData'][k] = {'health': notation, 'result': ('' == data ? hash : data)}
 				}
 			}
 		}
@@ -721,7 +713,7 @@ const get_canvas_getimage = (sizeW, sizeH, source = '') => new Promise(resolve =
 const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => {
 	var known = {
 		createHashes: function(testNo, source){
-			let isDrawn = false // only draw once per run
+			let isContext 
 			let outputs = [
 				{
 					name: 'isPointInPath'+ source,
@@ -730,7 +722,7 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 						// don't retest on errors
 						if (undefined !== oErrors[METRIC]) {return zErr}
 						try {
-							var context = getKnownPath()
+							let context = (undefined == isContext ? getKnown() : isContext)
 							var data = new Uint8Array(sizeW * sizeH)
 							var dataR = context.isPointInPath(0, 0)
 							if (runST) {dataR = 0}
@@ -757,7 +749,7 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 						// don't retest on errors
 						if (undefined !== oErrors[METRIC]) {return zErr}
 						try {
-							let context = getKnownPath()
+							let context = (undefined == isContext ? getKnown() : isContext)
 							var data = new Uint8Array(sizeW * sizeH)
 							var dataR = context.isPointInStroke(0, 0)
 							if (runST) {dataR = 'false'}
@@ -780,10 +772,9 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 			];
 			function isSupported(output){
 				let key = output.name.includes('Path') ? 'isPointInPath' : 'isPointInStroke'
-				let property = '_offscreen' == source ? 'OffscreenCanvasRenderingContext2D' : 'CanvasRenderingContext2D'
 				return !!(window[property]? window[property]: window.HTMLCanvasElement).prototype[key]
 			}
-			function getKnownPath(){
+			function getKnown(){
 				let canvas
 				if ('_nowindow' == source) {
 					let doc = document.implementation.createHTMLDocument('')
@@ -795,28 +786,23 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 					canvas = dom.tzpCanvasPath
 				}
 				let ctx = canvas.getContext('2d')
-				if ('' == source && isDrawn) {return ctx} // we draw once per run, but call this for two tests
 				ctx.fillStyle = 'rgba(255,255,255,255)'
 				ctx.beginPath()
 				ctx.rect(2,5,8,7)
 				ctx.closePath()
 				ctx.fill()
-				isDrawn = true
-				return ctx
+				isContext = ctx
+				oCanvasInfo.draws.isPoint.push(source +' '+ testNo)
+				return isContext
 			}
-
 			var finished = Promise.all(outputs.map(function(output){
 				return new Promise(function(resolve, reject){
 					var displayValue
-					try {
-						var supported = output.supported? output.supported(): isSupported(output);
-						if (supported){
-							displayValue = output.value()
-						} else {
-							oErrors[output.name] = zNA; displayValue = zNA
-						}
-					} catch(e) {
-						oErrors[output.name] = e+''; displayValue = zErr
+					var supported = isSupported(output)
+					if (supported){
+						displayValue = output.value()
+					} else {
+						oErrors[output.name] = zNA; displayValue = zNA
 					}
 					Promise.resolve(displayValue).then(function(displayValue){
 						output.displayValue = displayValue
@@ -833,6 +819,8 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 
 	let oData = {}, oErrors = {}, isDoc = '_doc' == source
 	oData['isPointInPath'+ source] = {}; oData['isPointInStroke'+ source] = {}
+	let property = '_offscreen' == source ? 'OffscreenCanvasRenderingContext2D' : 'CanvasRenderingContext2D'
+
 	Promise.all([
 		known.createHashes(0, source),
 		known.createHashes(1, source),
@@ -856,10 +844,13 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 			let hash, data ='', notation = rfp_red, notationExtra = ''
 			if (undefined !== oErrors[k]) {
 				hash = oErrors[k]; data = zErr
-				// cleanup unsupported: e.g. servo, else log the error
-				if (zNA == hash) {data =''} else {log_error(9, metric, hash)}
+				// cleanup unsupported
+				if (zNA == hash) {data =''}
 				oRaw[k] = hash
 				oRaw[k +'_match'] = zNA == hash ? hash : data
+				let display = zNA == hash ? hash : log_error(9, metric, hash)
+				addDisplay(9, metric, display,'', notation)
+				oCanvasInfo.summary[summarymetric][k] = {'health': notation, 'result': (zNA == hash ? hash : data)}
 			} else {
 				// persistent or per execution || no errors so we must have two results
 					// tidy oRaw as we go since we've hashed results
@@ -890,9 +881,9 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 					if (isGecko && rfp_green == notation) {data += ' | RFP'}
 					addDisplay(9, metric +'_note', s99 + notationExtra + sc)
 				}
+				addDisplay(9, metric, hash,'', notation)
+				oCanvasInfo.summary[summarymetric][k] = {'health': notation, 'result': ('' == data ? hash : data)}
 			}
-			addDisplay(9, metric, hash,'', notation)
-			oCanvasInfo.summary[summarymetric][k] = {'health': notation, 'result': ('' == data ? hash : data)}
 		}
 		return resolve(oRaw)
 	})
@@ -916,8 +907,8 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 
 	var known = {
 		createHashes: function(testNo, source = ''){
-			let isDrawn = false // only draw once per run
-			let isDrawnSolid = false
+			let isContext
+			let isContextSolid
 			let outputs = [
 				{
 					name: 'toBlob'+ source,
@@ -932,7 +923,8 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 									resolve(zErrTime)
 								}, 750)
 								if (!runTE) {
-									getKnownTo().canvas.toBlob(function(blob){
+									let context = (undefined == isContext ? getKnown() : isContext)
+									context.canvas.toBlob(function(blob){
 										window.clearTimeout(timeout)
 										var reader = new FileReader()
 										reader.onload = function(){
@@ -977,7 +969,8 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 									resolve(zErrTime)
 								}, 750)
 								if (!runTE) {
-									getKnownToSolid().canvas.toBlob(function(blob){
+									let context = (undefined == isContextSolid ? getKnownSolid() : isContextSolid)
+									context.canvas.toBlob(function(blob){
 										window.clearTimeout(timeout)
 										var reader = new FileReader()
 										reader.onload = function(){
@@ -1017,7 +1010,8 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 						// don't retest on errors
 						if (undefined !== oErrors[METRIC]) {return zErr}
 						try {
-							let data = getKnownTo().canvas.toDataURL()
+							let context = (undefined == isContext ? getKnown() : isContext)
+							let data = context.canvas.toDataURL()
 							if (runST) {data = undefined}
 							let typeCheck = typeFn(data)
 							if ('string' !== typeCheck) {throw zErrType + typeCheck}
@@ -1038,7 +1032,8 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 						if (!isDoc) {return zSKIP}
 						if (undefined !== oErrors[METRIC]) {return zErr}
 						try {
-							let data = getKnownToSolid().canvas.toDataURL()
+							let context = (undefined == isContextSolid ? getKnownSolid() : isContextSolid)
+							let data = context.canvas.toDataURL()
 							if (runST) {data = undefined}
 							let typeCheck = typeFn(data)
 							if ('string' !== typeCheck) {throw zErrType + typeCheck}
@@ -1055,7 +1050,7 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 				let key = output.name.includes('toBlob') ? 'toBlob' : 'toDataURL'
 				return !!(output.class? output.class: window.HTMLCanvasElement).prototype[key]
 			}
-			function getKnownTo(){
+			function getKnown(){
 				let canvas
 				if ('_nowindow' == source) {
 					let doc = document.implementation.createHTMLDocument('')
@@ -1065,7 +1060,6 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 					canvas = dom.tzpCanvasTo
 				}
 				let ctx = canvas.getContext('2d')
-				if ('' == source && isDrawn) {return ctx}
 				// color the background
 				ctx.fillStyle = 'rgba('+ solidPink +')'
 				ctx.fillRect(0, 0, sizeW, sizeH)
@@ -1086,17 +1080,18 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 						}
 					}
 				}
-				isDrawn = true
-				return ctx
+				oCanvasInfo.draws.toBlobDataURL.push(source +' '+ testNo +' image')
+				isContext = ctx
+				return isContext
 			}
-			function getKnownToSolid(){
+			function getKnownSolid(){
 				let canvas = dom.tzpCanvasToSolid
 				let ctx = canvas.getContext('2d')
-				if (isDrawnSolid) {return ctx}
 				ctx.fillStyle = 'rgba('+ solidPink +')'
 				ctx.fillRect(0, 0, sizeW, sizeH)
-				isDrawnSolid = true
-				return ctx
+				oCanvasInfo.draws.toBlobDataURL.push(source +' '+ testNo +' solid')
+				isContextSolid = ctx
+				return isContextSolid
 			}
 
 			var finished = Promise.all(outputs.map(function(output){
@@ -1136,7 +1131,7 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 		known.createHashes(0, source),
 		known.createHashes(1, source),
 	]).then(function(res){
-		//let m = 'toBlob|DataURL'+ source
+		//let m = 'toBlobDataURL'+ source
 		//console.log(m, oData)
 		//console.log(m, oErrors)
 		//console.log(m, res)
@@ -1179,12 +1174,18 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 			// if an error,. report that, else compare the two runs etc
 			let hash, data ='', notation = rfp_red, notationExtra = ''
 			if (undefined !== oErrors[k]) {
-				hash = oErrors[k]; oRaw[k] = hash; oRaw[k +'_match'] = zErr
-				log_error(9, metric, hash)
+				hash = oErrors[k]; data = zErr
+				// cleanup unsupported
+				if (zNA == hash) {data = ''}
+				oRaw[k] = hash
+				oRaw[k +'_match'] = zNA == hash ? hash : data
+				let display = zNA == hash ? hash : log_error(9, metric, hash)
+				addDisplay(9, metric, display,'', notation)
+
 				if (isSolidTest) {
-					addData(9, metric, zErr)
+					addData(9, metric, (zNA == hash ? hash : data))
 				} else {
-					oCanvasInfo.summary[summarymetric][k] = {'health': notation, 'result': zErr}
+					oCanvasInfo.summary[summarymetric][k] = {'health': notation, 'result': (zNA == hash ? hash : data)}
 				}
 			} else {
 				// ToDo: we need a better way to distinguish
@@ -1351,6 +1352,9 @@ const outputCanvas = () => new Promise(resolve => {
 			'drawn_hash': mini(tmpDrawn),
 			'drawn_solid': tmpSolid,
 			'drawn_solid_hash': mini(tmpSolid),
+			'draws': {'copyTo': [], 'getImageData': [], 'isPoint': [], 'toBlobDataURL': []},
+				// ^ track: draw only once per testNo
+				// must draw per testNo as spoof could be when drawing not reading
 			'height': sizeH,
 			'pixelcount': pixelcount,
 			'png': [], // data per section run
@@ -1433,6 +1437,7 @@ const outputCanvas = () => new Promise(resolve => {
 				// strip RFP/FPP from summary display
 				let display = value.replace(' | FPP', '')
 				display = display.replace(' | RFP', '')
+				if (zErr == display) {display += 's'}
 				addBoth(9, metric, display,'', notation, value)
 			} else {
 				addData(9, metric, fpdata, mini(fpdata))
