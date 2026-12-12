@@ -31,7 +31,7 @@ function measureFn(target, metric) {
 const newFn = x => typeof x != 'string' ? x : new Function(x)()
 function nowFn() {if (isPerf) {return performance.now()}; return}
 function rnd_string() {return Math.random().toString(36).substring(2, 15)}
-function rnd_number() {return Math.floor((Math.random() * (99999-10000))+10000)}
+function rnd_number(min = 10000, max = 89999) {return Math.floor((Math.random() * (max))+min)} // default 5 digits
 function rnd_word(len = 5) {
 	let str = ''
 	for (let i=0; i < len; i++) {str += Math.floor(Math.random() * 25 + 10).toString(36)}
@@ -46,11 +46,11 @@ function isProxyLie(value) {
 	if (isSmart || isSmartDataMode) {return sData[SECT99].includes(value)}
 	return false
 }
-function setRandomEmoji(item) {
+function setRandomEmoji(item, position) {
 	// gecko desktop only
 	if (!isGecko || !isDesktop) {return}
-	// coin toss if you get one
-	if (Math.random() >= 0.5) {return}
+	if (undefined == item) {if (Math.random() >= 0.5) {return}} // make event a coin toss
+
 	// way better in light mode (i.e TZP has dark background)
 		// note: prefers-color-scheme can be toggled after the fact
 	let pcs = false
@@ -79,18 +79,20 @@ function setRandomEmoji(item) {
 		'1F9A4', // dodo
 	]
 	let aBoxes = ['00','01',30,40,60,61,70,71,80,81,90,91,100,101,110,120,140,141,150,161,180]
-
 	// random emoji
 	if (undefined == item) {
-		let x = Math.floor(Math.random() * (aEmoji.length))
+		let x = rnd_number(0, aEmoji.length)
 		item = aEmoji[x]
 	}
 	let value = String.fromCodePoint('0x'+item)
 	// random position
-	let y = Math.floor(Math.random() * (aBoxes.length))
+	if (undefined == position) {
+		let y = rnd_number(0, aBoxes.length)
+		position = aBoxes[y]
+	}
 	// currently 14 emoji x 21 positions: 294 results
-	try {dom['box'+ aBoxes[y]].innerHTML = value} catch(e) {}
-	return [aBoxes[y], value]
+	try {dom['box'+ position].innerHTML = value} catch(e) {}
+	return [position, value]
 }
 function setSymbolsRandom() {
 	// we can have a little fun
@@ -1850,11 +1852,14 @@ const get_isDataURI = () => new Promise(resolve => {
 	isDataURI = false // reset
 	if ('' == isDataURIKeys) {
 		isDataURIKeys = 'devicePixelRatio: window.devicePixelRatio, '
+			+'device_orientation: [screen.orientation.type, screen.orientation.angle], '
 			+'hardwareConcurrency: navigator.hardwareConcurrency, '
 			+'languages: navigator.languages, '
 			+'screen: [screen.height, screen.width], '
 			+'screen_available: [screen.availHeight, screen.availWidth], '
+			+'screen_position: [screen.availLeft, screen.availTop, screen.left, screen.top], '
 			+'timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, '
+			+'window_outer: [window.outerHeight, window.outerWidth], '
 	}
 	const innerDoc = `<!DOCTYPE html><html><body><script>
 		parent.postMessage({type: 'dataURI', data: {`+ isDataURIKeys +`}}, '*');
@@ -1869,6 +1874,7 @@ const get_isDataURI = () => new Promise(resolve => {
 		let isSuccess = false !== isDataURI
 		if (isSuccess || timetaken > 100) {
 			clearInterval(timer)
+			//log_debug(1, 'isDataURI', isDataURI)
 			log_perf(SECTP, 'isDataURI', t0,'', isSuccess)
 			return resolve()
 		}
@@ -3519,13 +3525,12 @@ function run_immediate() {
 			// this can take 100+ms, but we have an enforced delay _and_ feature
 			// is the 2nd to last section to run
 			get_isArchWebGPU('isArchWebGPU')
-
-			// search https://searchfox.org/firefox-main/source/dom/locales/en-US/chrome/dom/dom.properties for 'is deprecated'
 			// trigger gecko deprecated items. They are recorded regardless of API. The API pref simply allows access to read them
+				// https://searchfox.org/firefox-main/source/dom/locales/en-US/dom/deprecations.ftl
 			let aItems = [
 				'InstallTrigger', // X is deprecated and will be removed in the future. | FF100 1754441
 				'fullScreen', // X is deprecated. Use Y instead. | FF65 1504946
-				'onmozfullscreenchange', 'onmozfullscreenerror' // X is deprecated
+				'onmozfullscreenchange', 'onmozfullscreenerror', // X is deprecated
 			]
 			aItems.forEach(function(n) {try {window[n]} catch(e) {}})
 			try {document.releaseCapture()} catch(e) {} // FF90 973604 mark set/releaseCapture() as deprecated
@@ -3564,7 +3569,7 @@ function run_immediate() {
 					log_perf(SECTG, 'storage.usage', t1)
 				}
 			} catch(e) {}
-			//* test if this warms up prompts
+			/* test if this warms up prompts
 			let aPrompt = ['LanguageDetector','LanguageModel','Proofreader','Rewriter','Summarizer','Translator','Writer']
 			aPrompt.forEach(function(item){
 				if (undefined !== window[item]) {
