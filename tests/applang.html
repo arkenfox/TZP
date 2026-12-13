@@ -94,15 +94,20 @@
 			<div>DIRECTION
 				<p class="c mono spaces no_color" id="parsererror_direction"> &nbsp; </p>
 			</div>
+			<div>DOM MESSAGES &nbsp; 
+				<a class='blue' href='https://searchfox.org/mozilla-central/source/dom/locales/en-US/chrome/dom/dom.properties' target='blank'>searchfox dom.properties</a>
+				<p class="c mono spaces no_color" id="dom_messages"> &nbsp; </p>
+			</div>
 			<div>MEDIA MESSAGES <sup>1</sup> &nbsp; 
 				<a class='blue' href='https://searchfox.org/mozilla-central/source/dom/locales/en-US/chrome/layout/MediaDocument.properties' target='blank'>searchfox MediaDocument</a>
 				<p class="c mono spaces no_color" id="media_messages"> &nbsp; </p>
 			</div>
-			<div>REPORTING MESSAGES
+			<div>REPORTING MESSAGES &nbsp; 
+				<a class='blue' href='https://searchfox.org/firefox-main/source/dom/locales/en-US/dom/deprecations.ftl' target='blank'>searchfox deprecations</a>
 				<p class="c mono spaces no_color" id="reporting_messages"> &nbsp; </p>
 			</div>
 			<div>VALIDATION MESSAGES &nbsp; 
-				<a class='blue' href='https://searchfox.org/mozilla-central/source/dom/locales/en-US/chrome/dom/dom.properties' target='blank'>searchfox dom.properties</a>
+				<a class='blue' href='https://searchfox.org/firefox-main/source/dom/locales/en-US/dom/form-validation.ftl' target='blank'>searchfox form-validation</a>
 				<p class="c mono spaces no_color" id="validation_messages"> &nbsp; </p>
 			</div>
 			<div>XML MESSAGES &nbsp; 
@@ -116,9 +121,9 @@
 				<a class='blue' href='https://bugzilla.mozilla.org/show_bug.cgi?id=1978383' target='blank'>1978383: xsl:sort uses base sensitivity</a>
 				<p class="c mono spaces no_color" id="xslt_sort"> &nbsp; </p>
 			</div>
-
 		</td></tr>
 
+		<tr><td colspan="2"><hr></td></tr>
 		<tr><td colspan="2" style="text-align: left;">
 			<div>NUMERIC INPUT &nbsp; <span class="c mono no_color" id="numericinputhash"></span>
 				<p class="c mono spaces no_color" id="numeric_input"> &nbsp; </p>
@@ -192,11 +197,7 @@ function get_direction() {
 }
 
 function get_locale() {
-	try {
-		isLocale = Intl.DateTimeFormat().resolvedOptions().locale
-	} catch(e) {
-		// leave undefined
-	}
+	try {isLocale = Intl.DateTimeFormat().resolvedOptions().locale} catch(e) {}
 	dom.locale.innerHTML = isLocale
 }
 
@@ -265,37 +266,54 @@ function get_reporting_messages() {
 }
 
 function get_numeric_inputs() {
-	let target = dom.enumber
-	let oTests = {
-		arab: ['٤','٦'],
-		arabext: ['۴','۶'],
-		latn: ['4',4,'6',6,],
-		mymr: ['၄','၆'],
-		x: ['x']
+	/*
+	AFAICT there's nothing explotable/leaky here
+
+	value is always an empty string and validity true unless latn numbers: both as a number (4) and chartacter ('4')
+	when latn the value is the same regardless of string or number and then it just obey sthe validity rules
+
+	there are 78 currently supported numberingSystems
+	- every numberingSystems reports the same results
+	- i.e test every single characters/number in every numberingSystems (semi tested below)
+
+	inputmode="decimal" isn't useful either
+	*/
+	try {
+		let aChars = []
+		let oTests = {
+			arab: ['٤','٦'],
+			arabext: ['۴','۶'],
+			latn: ['4',4,'6',6,],
+			mymr: ['၄','၆'],
+			x: ['x']
+		}
+		/* each numberingSystem is identical
+		aChars = ['٤','٦', '۴','۶', '4',4,'6',6, '၄','၆','x' ]
+		for (const k of Object.keys(oTests)) {oTests[k] = aChars}
+		//*/
+		let oData = {}
+
+		let target = dom.enumber
+		for (const k of Object.keys(oTests)) {
+			let tmpdata = {}
+			let aTest = oTests[k]
+			aTest.forEach(function(n) {
+				target.value = n
+				let value = target.value
+				let key = 'string' === typeof n ? n.charCodeAt(0) : n
+				tmpdata[key] = [n, value, target.checkValidity()]
+			})
+			let hash = mini(tmpdata)
+			// oData[k] = {'hash': hash, 'results': tmpdata}
+			oData[k] = tmpdata
+		}
+		let toggle = "num"
+		dom.numericinputhash.innerHTML = mini(oData)
+			+" <span id='labelhidden"+ toggle +"' class='btnfirst btn0' onClick=\"togglerows('hidden"+ toggle +"','expand')\">[ expand ]</span>"
+		dom.numeric_input.innerHTML = "<span class='toghidden" + toggle +" hidden'>"+ json_highlight(oData) +"</span><br>"
+	} catch (e) {
+		dom.numeric_input.innerHTML = e+''
 	}
-	let oData = {}
-	for (const k of Object.keys(oTests)) {
-		oData[k] = {}
-		oTests[k].forEach(function(n) {
-			target.value = n
-			let value = target.value
-			let charName = "char", charValue, j = n
-			if ("string" === typeof n) {
-				charValue = n.charCodeAt(0)
-			} else {
-				charName = "number"; charValue = n; j = n +"n"
-			}
-			let validity = target.checkValidity()
-			oData[k][j] = {}
-			oData[k][j][charName] = charValue
-			oData[k][j]["value"] = value
-			oData[k][j]["validity"] = validity
-		})
-	}
-	let toggle = "num"
-	dom.numericinputhash.innerHTML = mini(oData)
-		+" <span id='labelhidden"+ toggle +"' class='btnfirst btn0' onClick=\"togglerows('hidden"+ toggle +"','expand')\">[ expand ]</span>"
-	dom.numeric_input.innerHTML = "<span class='toghidden" + toggle +" hidden'>"+ json_highlight(oData) +"</span><br>"
 }
 
 function get_validation_messages() {
