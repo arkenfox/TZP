@@ -488,13 +488,15 @@ const get_scr_measure = (isElementFS) => new Promise(resolve => {
 		// display only: taskbar/dock + chrome
 			// on android there is no dock and we set a minimum width which means chrome is non-sensical
 			// and can be negative: e.g. outer 427 - inner 500, also display space is at a premium
-		let arW = oData.screen.width.screen,
-			arH = oData.screen.height.screen,
-			dockH = arH - oData.available.height.screen,
-			dockW = arW - oData.available.width.screen,
-			chromeW = oData.outer.width.window - oData.inner.width.window,
-			chromeH = oData.outer.height.window - oData.inner.height.window,
-			aspect = Math.trunc((arW/arH) * 1000)/1000
+		let scrW = oData.screen.width.screen,
+			scrH = oData.screen.height.screen,
+			outerW = oData.outer.width.window,
+			outerH = oData.outer.height.window,
+			dockH = scrH - oData.available.height.screen,
+			dockW = scrW - oData.available.width.screen,
+			chromeW = outerW - oData.inner.width.window,
+			chromeH = outerH - oData.inner.height.window,
+			aspect = Math.trunc((scrW/scrH) * 1000)/1000
 		if (isDesktop) {
 			// ToDo: check each platform e.g. mac behavior FS Element vs F11
 			// chrome
@@ -511,17 +513,44 @@ const get_scr_measure = (isElementFS) => new Promise(resolve => {
 
 			// docker
 			notation = red_benign
-			let isDockZero = '00' == dockW +''+dockH
+			let isDocZero = (0 == dockW && 0 == dockH)
 			if (isDisplayFS) {
-				if (isDockZero) {notation = green_benign}
+				if (isDocZero) {notation = green_benign}
 			} else {
-				if (!isDockZero) {notation = green_benign}
+				let isDockValid = !isDocZero
+				if ('windows' == isOS) {
+					// windows: regardless of auto-hide|position|size, since at least
+					// FF153+ all users report a horizontal size (base FPP for all users)
+					isDockValid = 0 == dockW && dockH > 0
+				}
+				if (isDockValid) {notation = green_benign}
 			}
-
 			let dockStr = ('windows' == isOS ? 'taskbar' : ('mac' == isOS ? 'menu bar/dock' : 'panel'))
 			if (undefined == isOS) {dockStr = 'taskbar/dock/panel'}
 			sDetail[isScope].lookup['size_dock'] = dockW +' x '+ dockH
 			addDisplay(1, 'size_dock', '['+ dockStr +': '+ dockW +' x '+ dockH +']','', notation)
+
+			// screen = outer
+			notation = red_benign
+			let aSizes = [scrW, scrH, outerW, outerH], canCompare = true
+			aSizes.forEach(function(s){ // are they all numeric, else fail
+				if ('number' !== typeFn(s)) {canCompare = false}
+			})
+			if (canCompare) {
+				// this might get tricky with e.g. autohide taskbars + maximized
+				let isMatch = scrW == outerW && scrH == outerH
+				if (isDisplayFS) {
+					// can be false depending on zoom and FPP
+					// e.g. 70% 3669 x 2064 | 3657 x 2057
+					//if (isMatch) {notation = green_benign}
+					//for now lets ignore this check when in FS etc
+					notation = ''
+				} else {
+					if (!isMatch) {notation = green_benign}
+				}
+			}
+			addDisplay(1, 'size_headless','','', notation)
+			sDetail[isScope].lookup['size_headless'] = 'screen: '+ scrW +' x '+ scrH +' | outer: '+ outerW +' x '+ outerH
 		}
 
 		// aspect ratio
@@ -536,13 +565,12 @@ const get_scr_measure = (isElementFS) => new Promise(resolve => {
 		sDetail[isScope].lookup['screen_aspect_ratio'] = aspect
 		if ('NaN' !== aspect) {
 			// always get highest over lowest to reduce checks
-			let ar = (arW < arH ? Math.trunc((arH/arW) * 1000)/1000 : aspect)
+			let ar = (scrW < scrH ? Math.trunc((scrH/scrW) * 1000)/1000 : aspect)
 			let aGood = [1.6, 1.777, 1.778]
 			if (aGood.includes(ar)) {notation = green_benign}
 		}
 		//*/
-		addDisplay(1, 'screen_aspect_ratio', '[aspect ratio: '+ aspect +']','', notation)
-
+		addDisplay(1, 'screen_aspect_ratio', '['+ aspect +']','', notation)
 
 		/* ToDo: update oData/oDisplay/oSummary with lies
 			i.e detect them, change oData to zLIE, color them
