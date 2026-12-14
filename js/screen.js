@@ -549,8 +549,8 @@ const get_scr_measure = (isElementFS) => new Promise(resolve => {
 					if (!isMatch) {notation = green_benign}
 				}
 			}
-			addDisplay(1, 'size_headless','','', notation)
-			sDetail[isScope].lookup['size_headless'] = 'screen: '+ scrW +' x '+ scrH +' | outer: '+ outerW +' x '+ outerH
+			addDisplay(1, 'size_screen','','', notation)
+			sDetail[isScope].lookup['size_screen'] = 'screen: '+ scrW +' x '+ scrH +' | outer: '+ outerW +' x '+ outerH
 		}
 
 		// aspect ratio
