@@ -25,14 +25,18 @@ function get_scr_dataURIs_match(METRIC, isResize) {
 	// we only populate isDataURI (prereq) on global or section reruns, we don't do prereqs on
 	// resize due to perf | screen is the only section with a resize event and thus we can't incldue
 	// dataURI results directly in screen FP metrics, hence a separate dataURI match health metric
-	if (isResize || !isSmart) {return}
+	if (isResize) {return}
 	try {
 		if (false === isDataURI) {throw 'undefined'}
 		let oCompare = {}, isDataURIMatch = true
 		for (const k of Object.keys(oScreenInfo).sort()) {
 			let ctrl = oScreenInfo[k], test = isDataURI[k]
-			let isMatch = test === ctrl
+			// temporary undefined workaround until we add checking per metric
+			// when collecting each dataURI metric: currently this does not distinguish
+			// between uncollected vs the valkue undefined
 			if (undefined == test) {test +=''}
+
+			let isMatch = test === ctrl
 			if (!isMatch) {
 				isDataURIMatch = false
 				oCompare[k] = {'control': ctrl, 'dataURI': test, 'match': isMatch}
@@ -44,11 +48,19 @@ function get_scr_dataURIs_match(METRIC, isResize) {
 		sDetail[isScope][METRIC] = oCompare
 		let btncolor = isDataURIMatch ? 'good' : 'bad'
 		let btnsymbol = isDataURIMatch ? tick : cross
-		addDisplay(1, METRIC,'','', addButton(btncolor, METRIC, "<span class='health'>"+ btnsymbol +"</span> dataURIs"))
+		if (isSmart) { // notation -> health
+			addDisplay(1, METRIC,'','', addButton(btncolor, METRIC, "<span class='health'>"+ btnsymbol +"</span> dataURIs"))
+		} else { // display for all engines etc
+			addDisplay(1, METRIC, addButton(btncolor, METRIC, btnsymbol +' dataURIs'))
+		}
 		return
 	} catch(e) {
 		sDetail[isScope][METRIC] = e+''
-		addDisplay(1, METRIC,'','', sbx+' dataURIs]'+sc)
+		if (isSmart) { // notation -> health
+			addDisplay(1, METRIC,'','', sbx+' dataURIs]'+sc)
+		} else {
+			addDisplay(1, METRIC, sbx+' dataURIs]'+sc)
+		}
 	}
 }
 
