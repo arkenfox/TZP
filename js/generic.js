@@ -1848,18 +1848,31 @@ const get_isDataURI = () => new Promise(resolve => {
 		gecko: devicePixelRatio (at least) requires the iframe to be not hidden otherwise it always
 			returns `1` at any DPR + zoom. Instead the iframe can be offscreen and/or 0 size
 	*/
+	// ToDo: the dataURI collection needs error handling/type checking per metric
 	let t0 = nowFn()
 	isDataURI = false // reset
 	if ('' == isDataURIKeys) {
 		isDataURIKeys = 'devicePixelRatio: window.devicePixelRatio, '
-			+'device_orientation: [screen.orientation.type, screen.orientation.angle], '
+			+'device_mozOrientation: screen.mozOrientation, '
+			+'device_orientation_angle: screen.orientation.angle, '
+			+'device_orientation_type: screen.orientation.type, '
 			+'hardwareConcurrency: navigator.hardwareConcurrency, '
 			+'languages: navigator.languages, '
-			+'screen: [screen.height, screen.width], '
-			+'screen_available: [screen.availHeight, screen.availWidth], '
-			+'screen_position: [screen.availLeft, screen.availTop, screen.left, screen.top], '
+			+'screen_availHeight: screen.availHeight, '
+			+'screen_availLeft: screen.availLeft, '
+			+'screen_availTop: screen.availTop, '
+			+'screen_availWidth: screen.availWidth, '
+			+'screen_left: screen.left, '
+			+'screen_height: screen.height, '
+			+'screen_top: screen.top, '
+			+'screen_width: screen.width, '
 			+'timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, '
-			+'window_outer: [window.outerHeight, window.outerWidth], '
+			+'window_mozInnerScreenX: window.mozInnerScreenX, '
+			+'window_mozInnerScreenY: window.mozInnerScreenY, '
+			+'window_outerHeight: window.outerHeight, '
+			+'window_outerWidth: window.outerWidth, '
+			+'window_screenX: window.screenX, '
+			+'window_screenY: window.screenY, '
 	}
 	const innerDoc = `<!DOCTYPE html><html><body><script>
 		parent.postMessage({type: 'dataURI', data: {`+ isDataURIKeys +`}}, '*');
@@ -1935,6 +1948,7 @@ function togglerows(id, word) {
 
 function json_highlight(json, clrValues = false, target = '') {
 	let clrSymbols = false
+	let clrBoolean = ('pixels_match' == target || 'screen_dataURIs_match' == target)
 	if ('health' == overlayName) {
 		clrValues = false
 		if ('_summary' == overlayHealth) {clrSymbols = true}
@@ -1974,7 +1988,7 @@ function json_highlight(json, clrValues = false, target = '') {
 				}
 			}
 		} else if (/true|false/.test(match)) {
-			if ('pixels_match' == target) {
+			if (clrBoolean) {
 				cls = (/true/.test(match)) ? 'boolean' : 'red'
 			} else {
 				cls = 'boolean';
@@ -2264,7 +2278,7 @@ function lookup_health(sect, metric, scope, isPass) {
 	// error?
 	try {data = gData['errors'][scope][sect][metric]; if (undefined !== data) {return([zErr, data])}} catch(e) {}
 
-	if ('pixels_match' == metric) {
+	if ('pixels_match' == metric || 'screen_dataURIs_match' == metric) {
 		data = sDetail[scope][metric]
 		if ('string' == typeof data) {return([zErr, data])}
 	}
@@ -2289,7 +2303,7 @@ function lookup_health(sect, metric, scope, isPass) {
 			data = datalookup
 		} else if ('' !== nested) {
 			data = gData[zFP][scope][sect]['metrics'][nested]['metrics'][metric]
-		} else if ('font_names' == metric || 'pixels_match' == metric) {
+		} else if ('font_names' == metric || 'pixels_match' == metric || 'screen_dataURIs_match' == metric) {
 			// special case font names: not in FP / hash = full enumeration
 			data = sDetail[scope][metric]
 			hash = mini(data)
@@ -3341,6 +3355,8 @@ function outputSection(id, isResize = false) {
 			let tbl = dom['tb'+ id]
 			tbl.querySelectorAll(`.c`).forEach(e => {e.innerHTML = '&nbsp'})
 			tbl.querySelectorAll('span.cssc').forEach(e => {e.innerHTML = ''})
+		} else {
+			dom['screen_dataURIs_match'].innerHTML = ''
 		}
 		gRun = false
 	}
