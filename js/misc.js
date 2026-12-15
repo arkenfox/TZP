@@ -1083,9 +1083,9 @@ function get_window_props(METRIC) {
 		let el = document.createElement('iframe')
 		el.setAttribute('id', id)
 		el.setAttribute('style', 'display: none')
-		if (isJSNull) {
-			el.setAttribute('src', 'javascript:false') // block content scripts
-		}
+		// el.setAttribute('src', 'javascript:false')
+			// ^ do not block content scripts: this affects detection of a lot of tampered
+			// items, and this iframe is only enumerating properties not reading them
 		if (!runSE) {document.body.appendChild(el)}
 		// get props
 		iframe = dom[id]
