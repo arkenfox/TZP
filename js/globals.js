@@ -237,7 +237,9 @@ let languagesSupported = {},
 	// test dates
 	oIntlDates = {},
 	// cached canvas results
-	oCanvasInfo = {}
+	oCanvasInfo = {},
+	// screen info for dataURI compare
+	oScreenInfo = {} // collate basic data over section run for dataURI compare
 
 // other
 let isAudioNoise = false,
@@ -271,7 +273,6 @@ let gt0, gt1,
 	isBlock = true,
 	isFontSizesMore = false, // when true: force 3-pass and group/order by name then generic-font-family
 	isFontSizesPrevious = false,
-	isJSNull = false, // src for iframe for window properties
 	isSymbolsRandom = 2, // 0 = off, 1 = per page load, 2 = per full FP
 	isSkipWidevine = false, // sometimes it's handy not to trigger widevine downloads in testing
 	isSmart = false,
