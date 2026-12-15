@@ -21,6 +21,37 @@ function return_nw(w,h) {
 	return (bw && bh) ? nw_green : nw_red
 }
 
+function get_scr_dataURIs_match(METRIC, isResize) {
+	// we only populate isDataURI (prereq) on global or section reruns, we don't do prereqs on
+	// resize due to perf | screen is the only section with a resize event and thus we can't incldue
+	// dataURI results directly in screen FP metrics, hence a separate dataURI match health metric
+	if (isResize || !isSmart) {return}
+	try {
+		if (false === isDataURI) {throw 'undefined'}
+		let oCompare = {}, isDataURIMatch = true
+		for (const k of Object.keys(oScreenInfo).sort()) {
+			let ctrl = oScreenInfo[k], test = isDataURI[k]
+			let isMatch = test === ctrl
+			if (undefined == test) {test +=''}
+			if (!isMatch) {
+				isDataURIMatch = false
+				oCompare[k] = {'control': ctrl, 'dataURI': test, 'match': isMatch}
+			} else {
+				oCompare[k] = {'match': isMatch, 'value': ctrl}
+			}
+		}
+		// make the notification clickable
+		sDetail[isScope][METRIC] = oCompare
+		let btncolor = isDataURIMatch ? 'good' : 'bad'
+		let btnsymbol = isDataURIMatch ? tick : cross
+		addDisplay(1, METRIC,'','', addButton(btncolor, METRIC, "<span class='health'>"+ btnsymbol +"</span> dataURIs"))
+		return
+	} catch(e) {
+		sDetail[isScope][METRIC] = e+''
+		addDisplay(1, METRIC,'','', sbx+' dataURIs]'+sc)
+	}
+}
+
 const get_scr_fs_measure = (isElementFS) => new Promise(resolve => {
 	// F11: triggered by resize events if in fs
 	// fullscreenElement: called on android by outputUserFS
@@ -492,11 +523,22 @@ const get_scr_measure = (isElementFS) => new Promise(resolve => {
 			scrH = oData.screen.height.screen,
 			outerW = oData.outer.width.window,
 			outerH = oData.outer.height.window,
-			dockH = scrH - oData.available.height.screen,
-			dockW = scrW - oData.available.width.screen,
+			availH = oData.available.height.screen,
+			availW = oData.available.width.screen,
+			dockH = scrH - availH,
+			dockW = scrW - availW,
 			chromeW = outerW - oData.inner.width.window,
 			chromeH = outerH - oData.inner.height.window,
 			aspect = Math.trunc((scrW/scrH) * 1000)/1000
+
+		// use same names as isDataURI
+		oScreenInfo['screen_availHeight'] = availH
+		oScreenInfo['screen_availWidth'] = availW
+		oScreenInfo['window_outerHeight'] = outerH
+		oScreenInfo['window_outerWidth'] = outerW
+		oScreenInfo['screen_height'] = scrH
+		oScreenInfo['screen_width'] = scrW
+
 		if (isDesktop) {
 			// ToDo: check each platform e.g. mac behavior FS Element vs F11
 			// chrome
@@ -932,6 +974,7 @@ const get_scr_orientation = (METRIC) => new Promise(resolve => {
 			if ('mozOrientation' == item && undefined == value) {value += ''} // only nonGecko mozOrientation can be undefined, we already threw
 			oDisplay[METRIC +'_'+ item + strIframe] = {'value': value, 'lies': isLies}
 			oData['device'][item + strIframe] = isLies ? zLIE : value
+			if ('screen' == k) {oScreenInfo['device_'+ item.replace('.','_')] = value}
 		})
 	})
 	// sort device object
@@ -1209,21 +1252,26 @@ const get_scr_pixels = (METRIC, isResize) => new Promise(resolve => {
 			addData(1, METRIC, newobj, mini(newobj))
 			// pixel matches
 			if (isSmart) {
-				get_scr_pixels_match('pixels_match', oData)
+				get_scr_pixels_match('pixels_match', oData, isResize)
 			}
 			return resolve()
 		}, delay)
 	})
 })
 
-function get_scr_pixels_match(METRIC, oData) {
+function get_scr_pixels_match(METRIC, oData, isResize) {
 	if (!isSmart) {return}
 
 	// media pixels vs window devicePixelRatio
 	let isPixelMatch = true, oPixels = {}, oSummary = {'false': [], 'true': []}, controlPx, testPx
 	// remove items we don't compare
-	let aIgnore = ['devicePixelRatio_border','dpi_div','visualViewport_scale']
+	let aIgnore = ['devicePixelRatio_border','dpi_div','visualViewport_scale','visualViewport_scale_iframe']
 	aIgnore.forEach(function(item){delete oData[item]})
+	// if not a resize event, add dataURI
+		// we only recalculate isDataURL on global or section runs due to perf
+	if (!isResize && isDataURI !== false) {
+		oData['devicePixelRatio_dataURI'] = isDataURI.devicePixelRatio
+	}
 
 	try {
 		// typecheck
@@ -1253,7 +1301,7 @@ function get_scr_pixels_match(METRIC, oData) {
 				controlPx = oControls[k] || dprValue
 				oPixels[k].control = controlPx
 			}
-			if ('devicePixelRatio_iframe' == k) {
+			if ('devicePixelRatio_iframe' == k || 'devicePixelRatio_dataURI' == k) {
 				testPx = oData[k] == controlPx
 				oPixels[k]['match'] = testPx
 				if (false === testPx) {isPixelMatch = false}
@@ -1346,6 +1394,7 @@ const get_scr_position_screen = (METRIC) => new Promise(resolve => {
 				log_error(1, METRIC +'_'+ item + strIframe, e); x = zErr
 			}
 			tmpObj[item + strIframe] = x
+			if ('screen' == k) {oScreenInfo[k +'_'+ item] = x}
 		})
 	})
 	// sort object
@@ -1390,6 +1439,7 @@ const get_scr_position_window = (METRIC) => new Promise(resolve => {
 			// brave does this even when in fullscreen (F11) or fullscreenElement
 		// ignore android
 		let value = x
+		oScreenInfo['window_'+ k] = x // do before we bucketize
 		if (isDesktop && 'number' == typeCheck) {
 			// record new value, display both if different
 			// ToDo: perhaps bucketize it a lot more
@@ -2201,9 +2251,14 @@ const outputFD = () => new Promise(resolve => {
 
 const outputScreen = (isResize = false) => new Promise(resolve => {
 	if (gRun && sectionIgnore.includes('screen')) {return resolve()}
+	oScreenInfo = {} // reset
 
 	let isElementFS = document.fullscreen || document.webkitIsFullscreen || false
-	try {dom.tzpIframe.setAttribute('src', 'javascript:false')} catch(e) {} // block content scripts
+	try {
+		dom.tzpIframe.setAttribute('src', 'javascript:false')
+		dom.tzpDataURI.setAttribute('src', 'javascript:false')
+	} catch(e) {} // block content scripts
+
 	Promise.all([
 		get_scr_position_screen('position_screen'),
 		get_scr_position_window('position_window'),
@@ -2211,6 +2266,7 @@ const outputScreen = (isResize = false) => new Promise(resolve => {
 		get_scr_orientation('orientation'),
 		get_scr_measure(isElementFS),
 	]).then(function(){
+		get_scr_dataURIs_match('screen_dataURIs_match', isResize)
 		// add listeners once
 		if (gLoad && isDesktop) {
 			window.addEventListener('resize', function(){outputSection(1, true)})
