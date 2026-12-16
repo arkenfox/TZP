@@ -46,10 +46,13 @@ function isProxyLie(value) {
 	if (isSmart || isSmartDataMode) {return sData[SECT99].includes(value)}
 	return false
 }
-function setRandomEmoji(item, position) {
+function setRandomEmoji(itemNo, positionNo) {
+	// e.g. setRandomEmoji(0,1) would add a cat in box01 (top right) if gecko + prefers light
+
 	// gecko desktop only
 	if (!isGecko || !isDesktop) {return}
-	if (undefined == item) {if (Math.random() >= 0.5) {return}} // make event a coin toss
+	// make event a coin toss unless we specify an itemNo or positionNo
+	if (undefined == itemNo && undefined == positionNo) {if (Math.random() >= 0.5) {return}} 
 
 	// way better in light mode (i.e TZP has dark background)
 		// note: prefers-color-scheme can be toggled after the fact
@@ -57,6 +60,7 @@ function setRandomEmoji(item, position) {
 	try {pcs = window.matchMedia('(prefers-color-scheme:light)').matches} catch(e) {}
 	if (false === pcs) {return}
 
+	// currently 21 emoji x 22 positions: 462 results
 	let aEmoji = [
 	// v1 2015
 		'1F408', // cat
@@ -65,6 +69,13 @@ function setRandomEmoji(item, position) {
 		'1F433', // spouting whale
 		'1F344', // shroom
 		'1F69C', // tractor
+		'1F412', // monkey
+		'1F418', // elephant
+		['1F43F','FE0F'], // chipmunk
+		'1F983', // turkey
+		'1F409', // dragon
+		'1F41E', // ladybird
+		'1F33B', // sunflower
 	// v3 2016
 		'1F989', // owl
 		'1F98B', // butterfly
@@ -77,22 +88,52 @@ function setRandomEmoji(item, position) {
 		'1F9F8', // teddy bear
 	// v13 2020
 		'1F9A4', // dodo
+	// v15 2023
+		//['1F426','200D','1F525'], // phoenix : no good with twemoji
 	]
-	let aBoxes = ['00','01',30,40,60,61,70,71,80,81,90,91,100,101,110,120,140,141,150,161,180]
-	// random emoji
-	if (undefined == item) {
-		let x = rnd_number(0, aEmoji.length)
-		item = aEmoji[x]
+	let aBoxes = ['00','01',30,40,60,61,70,71,80,81,90,91,100,101,110,120,140,141,150,161,180,191]
+	let item, position
+
+	// visual test: if 'all' then display all emojis
+	if ('all' == itemNo) {
+		let array = []
+		positionNo = 0
+		aEmoji.forEach(function(code){
+			if ('string' == typeof code) {
+				item = String.fromCodePoint('0x'+ code)
+			} else {
+				item = ''
+				code.forEach(function(part){
+					item += String.fromCodePoint('0x'+ part)
+				})
+			}
+			array.push(item)
+			if (undefined !== aBoxes[positionNo]) {
+				position = aBoxes[positionNo]
+				dom['box'+ position].innerHTML = item
+				positionNo++
+			}
+		})
+		console.log(array)
+		return
 	}
-	let value = String.fromCodePoint('0x'+item)
-	// random position
-	if (undefined == position) {
-		let y = rnd_number(0, aBoxes.length)
-		position = aBoxes[y]
+
+	// choose emoji
+	if ('number' !== typeFn(itemNo) || itemNo >= aEmoji.length) {itemNo = rnd_number(0, aEmoji.length)}
+	let code = aEmoji[itemNo]
+	if ('string' == typeof code) {
+		item = String.fromCodePoint('0x'+ code)
+	} else {
+		item = ''
+		code.forEach(function(part){
+			item += String.fromCodePoint('0x'+ part)
+		})
 	}
-	// currently 14 emoji x 21 positions: 294 results
-	try {dom['box'+ position].innerHTML = value} catch(e) {}
-	return [position, value]
+	// choose position
+	if ('number' !== typeFn(positionNo) || positionNo >= aBoxes.length) {positionNo = rnd_number(0, aBoxes.length)}
+	position = aBoxes[positionNo]
+	try {dom['box'+ position].innerHTML = item} catch(e) {}
+	console.log(position, item)
 }
 function setSymbolsRandom() {
 	// we can have a little fun
@@ -103,7 +144,6 @@ function setSymbolsRandom() {
 		[tick0, cross0], // original
 		[':)','˙◠˙', true], //[':)','°◠°', true],
 		['△','▽', true], ['▲','▼'], ['==','!=', true],
-
 	]
 	// i.e: multiplier 6 = 0-5 inclusive
 	// we use floor, not round, so each number has an even chance
@@ -3177,6 +3217,7 @@ function countJS(item) {
 }
 
 function outputPostSection(id) {
+	if (gLoad) {setRandomEmoji()}
 	if ("all" !== id) {
 		output_perf(id)
 	}
@@ -3217,7 +3258,6 @@ function outputSection(id, isResize = false) {
 	// if MB swap kit for cookie
 	// set basic mode if required
 	if (gLoad) {
-		setRandomEmoji()
 		try {
 			if (isTB && 'android' !== isOS) {
 				let target = document.body
@@ -3462,7 +3502,7 @@ function outputSection(id, isResize = false) {
 		// force an initial delay regardless | moreso if it it's BB with font.vis
 		// e.g. some extensions can be slow to inject etc
 		// e.g. will help with resources such as XML/images etc
-		enforcedDelay = isFontDelay ? 3000 : (isFile && isGecko ? 200 : 1200)
+		enforcedDelay = isFontDelay ? 3500 : (isFile && isGecko ? 0 : 1500)
 	}
 	//if (gLoad) {enforcedDelay = 1200}
 	if (enforcedDelay > 0) {
