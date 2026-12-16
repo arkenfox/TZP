@@ -394,9 +394,8 @@ const get_canvas_copyto = (sizeW, sizeH, source ='') => new Promise(resolve => {
 				} else if ('_offscreen' == source) {
 					canvas = new OffscreenCanvas(sizeW, sizeH)
 				} else {
-					canvas = dom.tzpCanvasGet
-					//canvas = document.createElement('canvas')
-					//canvas.width = sizeW; canvas.height = sizeH
+					canvas = document.createElement('canvas')
+					canvas.width = sizeW; canvas.height = sizeH
 				}
 				let ctx = canvas.getContext('2d')
 				// color the background
@@ -596,7 +595,8 @@ const get_canvas_getimage = (sizeW, sizeH, source = '') => new Promise(resolve =
 				} else if ('_offscreen' == source) {
 					canvas = new OffscreenCanvas(sizeW, sizeH)
 				} else {
-					canvas = dom.tzpCanvasGet
+					canvas = document.createElement('canvas')
+					canvas.width = sizeW; canvas.height = sizeH
 				}
 				let ctx = canvas.getContext('2d')
 				// color the background
@@ -636,7 +636,8 @@ const get_canvas_getimage = (sizeW, sizeH, source = '') => new Promise(resolve =
 				return ctx
 			}
 			function getKnownSolid(){
-				let canvas = dom.tzpCanvasGetSolid
+				let canvas = document.createElement('canvas')
+				canvas.width = sizeW; canvas.height = sizeH
 				let ctx = canvas.getContext('2d')
 				ctx.fillStyle = 'rgba('+ oCanvasInfo.draw_solid +')'
 				ctx.fillRect(0, 0, sizeW, sizeH)
@@ -820,7 +821,8 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 				} else if ('_offscreen' == source) {
 					canvas = new OffscreenCanvas(sizeW, sizeH)
 				} else {
-					canvas = dom.tzpCanvasPath
+					canvas = document.createElement('canvas')
+					canvas.width = sizeW; canvas.height = sizeH
 				}
 				let ctx = canvas.getContext('2d')
 				ctx.fillStyle = 'rgba(255,255,255,255)'
@@ -1095,7 +1097,8 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 					canvas = doc.createElement('canvas')
 					canvas.width = sizeW; canvas.height = sizeH
 				} else {
-					canvas = dom.tzpCanvasTo
+					canvas = document.createElement('canvas')
+					canvas.width = sizeW; canvas.height = sizeH
 				}
 				let ctx = canvas.getContext('2d')
 				// color the background
@@ -1123,7 +1126,8 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 				return isContext
 			}
 			function getKnownSolid(){
-				let canvas = dom.tzpCanvasToSolid
+				let canvas = document.createElement('canvas')
+				canvas.width = sizeW; canvas.height = sizeH
 				let ctx = canvas.getContext('2d')
 				ctx.fillStyle = 'rgba('+ solidPink +')'
 				ctx.fillRect(0, 0, sizeW, sizeH)
@@ -1318,15 +1322,7 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 const outputCanvas = () => new Promise(resolve => {
 	if (gRun && sectionIgnore.includes('canvas')) {return resolve()}
 
-	// ensure sizes
 	const sizeW = 16, sizeH = 8, pixelcount = sizeW * sizeH
-	let aCanvas = ['Get','GetSolid','Path','To','ToSolid']
-	aCanvas.forEach(function(k){
-		try {
-			let el = dom['tzpCanvas'+ k]; el.width = sizeW; el.height = sizeH
-		} catch(e) {}
-	})
-
 	// generate random image data used across several tests
 	function generate() {
 		let solidClrs, dataToDraw = [], indexFont = []
@@ -1555,4 +1551,3 @@ const outputCanvas = () => new Promise(resolve => {
 })
 
 countJS(9)
-
