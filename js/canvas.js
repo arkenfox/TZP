@@ -349,9 +349,12 @@ const get_canvas_copyto = (sizeW, sizeH, source ='') => new Promise(resolve => {
 					}
 				},
 				{
-					name: 'copyTo_solid'+ source,
+					name: 'copyTo_solid'+ (isDoc ? '' : source),
 					value: function(){
-						const METRIC = 'copyTo_solid'+ source
+						// we don't need a source string for solids, we only do one test
+						const METRIC = 'copyTo_solid'+ (isDoc ? '' : source)
+						// we don't need multiple solid tests
+						if (!isDoc) {return zSKIP}
 						// don't retest on errors
 						if (undefined !== oErrors[METRIC]) {return zErr}
 						try {
@@ -383,8 +386,18 @@ const get_canvas_copyto = (sizeW, sizeH, source ='') => new Promise(resolve => {
 				},
 			];
 			function getKnown(){
-				let canvas = document.createElement('canvas')
-				canvas.width = sizeW; canvas.height = sizeH
+				let canvas
+				if ('_nowindow' == source) {
+					let doc = document.implementation.createHTMLDocument('')
+					canvas = doc.createElement('canvas')
+					canvas.width = sizeW; canvas.height = sizeH
+				} else if ('_offscreen' == source) {
+					canvas = new OffscreenCanvas(sizeW, sizeH)
+				} else {
+					canvas = dom.tzpCanvasGet
+					//canvas = document.createElement('canvas')
+					//canvas.width = sizeW; canvas.height = sizeH
+				}
 				let ctx = canvas.getContext('2d')
 				// color the background
 				ctx.fillStyle = 'rgba('+ oCanvasInfo.draw_solid +')'
@@ -439,9 +452,15 @@ const get_canvas_copyto = (sizeW, sizeH, source ='') => new Promise(resolve => {
 		}
 	}
 
-	let oData = {}, oErrors = {}, oRaw = {}, pixelcount = oCanvasInfo.pixelcount
-	oData['copyTo'+ source] = {}; oData['copyTo_solid'+ source] = {}
+	let pixelcount = oCanvasInfo.pixelcount
+	let oData = {}, oErrors = {}, oRaw = {}, isDoc = '_doc' == source
+	oData['copyTo'+ source] = {}
+	if (isDoc) {oData['copyTo_solid'] = {}}
 	let supported = undefined !== window.VideoFrame
+	let property = '_offscreen' == source ? 'OffscreenCanvasRenderingContext2D' : 'CanvasRenderingContext2D'
+	if (supported) {
+		supported = undefined !== window[property]
+	}
 
 	Promise.all([
 		known.createHashes(0, source),
@@ -452,31 +471,46 @@ const get_canvas_copyto = (sizeW, sizeH, source ='') => new Promise(resolve => {
 		//console.log(m, oErrors)
 		//console.log(m, res)
 
+		let isProxyKey = ('_offscreen' == source ? 'Offscreen' : '') + 'CanvasRenderingContext2D.getImageData'
+		let isProxy = isProxyLie(isProxyKey)
+
 		for (const k of Object.keys(oData)) {
-			let prefix = 'canvas_'
 			oCanvasInfo['rnd_results'][k] = oData[k]
+			let isSolidTest = k.includes('_solid')
+			let metric = 'canvas_'+ k
 
 			// if an error, report that, else compare the two runs etc
 			let hash, data ='', notation = rfp_red, notationExtra = ''
 			if (undefined !== oErrors[k]) {
-				hash = oErrors[k]; oRaw[k] = hash
-				oRaw[k +'_match'] = zNA == hash ? hash : zErr
-				if (zNA == hash) {notation = rfp_green}
-				addBoth(9, prefix + k, hash,'', notation, (zNA == hash ? '' : zErrLog)) // don't log zNA as errors
+				hash = oErrors[k]; data = zErr
+				// cleanup unsupported
+				if (zNA == hash) {
+					data =''
+					// RFP notation: the reason for unsupported can't be e.g. offscreen canvas
+					if (undefined !== window[property]) {notation = rfp_green}
+				}
+				oRaw[k] = hash
+				oRaw[k +'_match'] = zNA == hash ? hash : data
+				let display = zNA == hash ? hash : log_error(9, metric, hash)
+				addDisplay(9, metric, display,'', notation)
+				if (isSolidTest) {
+					addData(9, metric, (zNA == hash ? hash : data))
+				} else {
+					oCanvasInfo.summary['copyTo'][k] = {'health': notation, 'result': (zNA == hash ? hash : data)}
+				}
 			} else {
 				// persistent or per execution || no errors so we muct have two results
 					// tidy oRaw as we go since we've hashed results
 				let hash0 = mini(oData[k][0])
 				hash = mini(oData[k][1]) // always display a hash, make it the last one read
-				let isPersistent = hash0 == hash
 				let oCheck = check_canvas_info(k, 1, hash) // use the last result to be consistent
+				let isPersistent = hash0 == hash
 
 				if ('skip' == oCheck) {
 					data = 'trustworthy' // the test is random, return a stable FP
 					oRaw[k] = oData[k][0]
 				} else {
 					// we have tampering
-					//let isRFP = oCheck.rfp // copyTo has no RFP protection except disabling VideoFrame
 					if (isPersistent) {
 						oRaw[k] = oData[k][0]
 						notationExtra = ' [persistent]'
@@ -484,15 +518,18 @@ const get_canvas_copyto = (sizeW, sizeH, source ='') => new Promise(resolve => {
 						oRaw[k] = {}
 						for (const j of Object.keys(oData[k])) {oRaw[k]['test' + j] = oData[k][j]}
 						notationExtra = ' [per execution]'
-						// copyTo has no RFP protection except disabling VideoFrame
 					}
 					data = isPersistent ? 'persistent' : 'per execution'
 					notationExtra += ' '+ oCheck.notation
-					if (isGecko && rfp_green == notation) {data += ' | RFP'} else {data += ' | '+ oCheck.fp}
+					data += ' | '+ oCheck.fp
+					addDisplay(9, metric +'_note', s99 + notationExtra + sc)
 				}
-				addDisplay(9, prefix + k +'_note', s99 + notationExtra + sc)
-				addBoth(9, prefix + k, hash,'', notation, data)
-				// group by as much detailed as possible: i.e "per execution" !== "per execution | RPF"
+				if (isSolidTest) {
+					addBoth(9, metric, hash,'', notation, data)
+				} else {
+					addDisplay(9, metric, hash,'', notation)
+					oCanvasInfo.summary['copyTo'][k] = {'health': notation, 'result': ('' == data ? hash : data)}
+				}
 				oRaw[k +'_match'] = isPersistent ? hash : data
 			}
 		}
@@ -672,8 +709,8 @@ const get_canvas_getimage = (sizeW, sizeH, source = '') => new Promise(resolve =
 					// tidy oRaw as we go since we've hashed results
 				let hash0 = mini(oData[k][0])
 				hash = mini(oData[k][1]) // always display a hash, make it the last one read
-				let isPersistent = hash0 == hash
 				let oCheck = check_canvas_info(k, 1, hash) // use the last result to be consistent
+				let isPersistent = hash0 == hash
 
 				if ('skip' == oCheck) {
 					data = 'trustworthy' // the test is random, return a stable FP
@@ -681,7 +718,6 @@ const get_canvas_getimage = (sizeW, sizeH, source = '') => new Promise(resolve =
 				} else {
 					// we have tampering
 					let isRFP = oCheck.rfp
-					let isPersistent = hash0 == hash
 					if (isPersistent) {
 						oRaw[k] = oData[k][0]
 						notationExtra = ' [persistent]'
@@ -696,8 +732,8 @@ const get_canvas_getimage = (sizeW, sizeH, source = '') => new Promise(resolve =
 					data = isPersistent ? 'persistent' : 'per execution'
 					notationExtra += ' '+ oCheck.notation
 					if (isGecko && rfp_green == notation) {data += ' | RFP'} else {data += ' | '+ oCheck.fp}
+					addDisplay(9, metric +'_note', s99 + notationExtra + sc)
 				}
-				addDisplay(9, metric +'_note', s99 + notationExtra + sc)
 				if (isSolidTest) {
 					addBoth(9, metric, hash,'', notation, data)
 				} else {
@@ -1362,6 +1398,7 @@ const outputCanvas = () => new Promise(resolve => {
 			'pixelcount': pixelcount,
 			'png': [], // data per section run
 			'summary': {
+				'copyTo': {},
 				'getImageData': {},
 				'isPointInPath': {},
 				'isPointInStroke': {},
@@ -1375,7 +1412,9 @@ const outputCanvas = () => new Promise(resolve => {
 
 	generate()
 	Promise.all([
-		get_canvas_copyto(sizeW, sizeH),
+		get_canvas_copyto(sizeW, sizeH, '_doc'),
+		get_canvas_copyto(sizeW, sizeH, '_nowindow'),
+		get_canvas_copyto(sizeW, sizeH, '_offscreen'),
 		get_canvas_getimage(sizeW, sizeH, '_doc'),
 		get_canvas_getimage(sizeW, sizeH, '_nowindow'),
 		get_canvas_getimage(sizeW, sizeH, '_offscreen'),
@@ -1480,10 +1519,12 @@ const outputCanvas = () => new Promise(resolve => {
 			for (const h of Object.keys(tmpmatch[t]).sort()) {oMatches[t][h] = tmpmatch[t][h]}
 		}
 		// health hashes
+			// FPP doesn't need special handling, as it only affects to* where we use the hash if persistent
+			// i.e ATM we don't get 'persistent | deBG | FPP' to group on. The hash is sufficient
 		let oHashes = {
 			'image': [
-				'c9a2caa7', // SPEC
-				'f8b1ac13', // RFP {"n/a": ["copyTo"], "per execution | RFP": [ everything else ]}
+				'4f8dadf5', // SPEC
+				'7c3632dd', // RFP {"n/a": [ copyTo* ], "per execution | RFP": [ everything else ]}
 			],
 			'isPoint': [
 				'29725039', // SPEC
@@ -1514,3 +1555,4 @@ const outputCanvas = () => new Promise(resolve => {
 })
 
 countJS(9)
+
