@@ -809,6 +809,8 @@
 			</div>
 		</th></tr></thead>
 		<tr><td>test</td><td class="mono">result</td></tr>
+		<tr><td>test</td><td class="mono">result</td></tr>
+
 	</table>
 
 	<!--canvas-->
@@ -1316,8 +1318,10 @@
 	<!--perf-->
 	<table id="tbperf">
 		<col width="1%"><col width="10%"><col width="89%">
-		<thead><tr><th colspan="3" class="showhide">
-			<span id="labelP" class="btnb" onClick="togglerows('P','perf & debugging')">&#9660; show perf & debugging</span></th></tr></thead>
+		<thead><tr><th colspan="3"><div class="nav-title">
+			<span id="labelP" class="btnb showhide" onClick="togglerows('P','perf & debugging')">&#9660; show perf & debugging</span>
+			<div class="nav-top-right" id="box191"></div></div>
+		</th></tr></thead>
 		<tr class="togP"><td colspan="2">global perf
 			<br><span class="btnb mono no_color" onClick="output_perf('all',true)">[<span id="tzpPerfGBtn">more</span>]</span>
 			</td><td class="mono spaces gc" id="tzpPerfG"></td></tr>
