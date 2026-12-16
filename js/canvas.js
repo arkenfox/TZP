@@ -469,9 +469,8 @@ const get_canvas_copyto = (sizeW, sizeH, source ='') => new Promise(resolve => {
 				let hash0 = mini(oData[k][0])
 				hash = mini(oData[k][1]) // always display a hash, make it the last one read
 				let isPersistent = hash0 == hash
-				oRaw[k +'_match'] = isPersistent ? hash : 'per execution'
-
 				let oCheck = check_canvas_info(k, 1, hash) // use the last result to be consistent
+
 				if ('skip' == oCheck) {
 					data = 'trustworthy' // the test is random, return a stable FP
 					oRaw[k] = oData[k][0]
@@ -493,6 +492,8 @@ const get_canvas_copyto = (sizeW, sizeH, source ='') => new Promise(resolve => {
 				}
 				addDisplay(9, prefix + k +'_note', s99 + notationExtra + sc)
 				addBoth(9, prefix + k, hash,'', notation, data)
+				// group by as much detailed as possible: i.e "per execution" !== "per execution | RPF"
+				oRaw[k +'_match'] = isPersistent ? hash : data
 			}
 		}
 		return resolve(oRaw)
@@ -672,9 +673,8 @@ const get_canvas_getimage = (sizeW, sizeH, source = '') => new Promise(resolve =
 				let hash0 = mini(oData[k][0])
 				hash = mini(oData[k][1]) // always display a hash, make it the last one read
 				let isPersistent = hash0 == hash
-				oRaw[k +'_match'] = isPersistent ? hash : 'per execution'
-
 				let oCheck = check_canvas_info(k, 1, hash) // use the last result to be consistent
+
 				if ('skip' == oCheck) {
 					data = 'trustworthy' // the test is random, return a stable FP
 					oRaw[k] = oData[k][0]
@@ -704,6 +704,7 @@ const get_canvas_getimage = (sizeW, sizeH, source = '') => new Promise(resolve =
 					addDisplay(9, metric, hash,'', notation)
 					oCanvasInfo.summary['getImageData'][k] = {'health': notation, 'result': ('' == data ? hash : data)}
 				}
+				oRaw[k +'_match'] = isPersistent ? hash : data
 			}
 		}
 		return resolve(oRaw)
@@ -857,7 +858,6 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 				let hash0 = mini(oData[k][0])
 				hash = mini(oData[k][1]) // always display a hash, make it the last one read
 				let isPersistent = hash0 == hash
-				oRaw[k +'_match'] = isPersistent ? hash : 'per execution'
 
 				let lookup = k.includes('Path') ? 'path' : 'stroke'
 				// only set notationExtra if tampered with
@@ -883,6 +883,8 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 				}
 				addDisplay(9, metric, hash,'', notation)
 				oCanvasInfo.summary[summarymetric][k] = {'health': notation, 'result': ('' == data ? hash : data)}
+				// if tampered with we don't want the hash: use notationExtra.length
+				oRaw[k +'_match'] = notationExtra.length ? data : hash
 			}
 		}
 		return resolve(oRaw)
@@ -1220,7 +1222,7 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 					} catch(e) {}
 				}
 				let isPersistent = hash0 == hash
-				oRaw[k +'_match'] = isPersistent ? hash : 'per execution'
+
 				let lookup = k.includes('solid') ? 'solid' : 'image'
 				// only set notationExtra if tampered with
 				if (isPersistent) {
@@ -1270,6 +1272,7 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 					addDisplay(9, metric, hash,'', notation)
 					oCanvasInfo.summary[summarymetric][k] = {'health': notation, 'result': ('' == data ? hash : data)}
 				}
+				oRaw[k +'_match'] = isPersistent ? hash : data
 			}
 		}
 		return resolve(oRaw)
@@ -1454,7 +1457,9 @@ const outputCanvas = () => new Promise(resolve => {
 			let counter = 0
 			for (const h of Object.keys(tmpmatch[t])) { // each hash
 				tmpmatch[t][h].sort() // sort array
-				if (h !== zNA && h !== zErr && h !== 'per execution') {
+				// group hashes: ignore zNA/zErr and anything tampered will have "per" in it
+					// e.g. persistent, per execution: nesides a hash can't have the letter p
+				if (h !== zNA && h !== zErr && !h.includes('per')) {
 					// swap hash for the first item so we can sort
 					let key = tmpmatch[t][h][0]
 					tmpmatch[t][key] = tmpmatch[t][h]
@@ -1462,7 +1467,7 @@ const outputCanvas = () => new Promise(resolve => {
 				}
 			}
 			for (const h of Object.keys(tmpmatch[t]).sort()) {
-				if (h !== zNA && h !== zErr && h !== 'per execution') { // swap tmp key for incremental "hash"
+				if (h !== zNA && h !== zErr && !h.includes('per')) { // swap tmp key for incremental "hash"
 					tmpmatch[t]['hash'+ counter] = tmpmatch[t][h]; counter++
 					delete tmpmatch[t][h]
 				}
@@ -1478,15 +1483,15 @@ const outputCanvas = () => new Promise(resolve => {
 		let oHashes = {
 			'image': [
 				'c9a2caa7', // SPEC
-				'4801a9fb', // RFP {"n/a": ["copyTo"], "per execution": [ everything else ]}
+				'f8b1ac13', // RFP {"n/a": ["copyTo"], "per execution | RFP": [ everything else ]}
 			],
 			'isPoint': [
 				'29725039', // SPEC
-				'd128ad12', // RFP {"hash0": [ everything ]}
+				'275a01f7', // RFP {"persistent | RFP": [ everything ]}
 			],
 			'solid': [
 				'39205869', // SPEC
-				'0e31258f', // RFP {"n/a": ["copyTo"], "per execution": [ everything else ]}
+				'a6f4afa7', // RFP {"n/a": ["copyTo"], "per execution | RFP": [ everything else ]}
 			]
 		}
 		for (const type of Object.keys(oHashes)) {
