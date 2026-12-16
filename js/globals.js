@@ -103,9 +103,10 @@ let tick = '✓', // ✓ u2713, 🗸 u1F5F8
 	oSymbols = {}
 
 // notation
-let green_tick, green_benign, red_cross, red_benign, sgtick, sbx, rfp_green, rfp_red, silent_green,
-	silent_red, silent_rfp_green, silent_rfp_red, nw_green, nw_red, default_green, default_red,
-	match_green, match_red, fpp_green, lang_green, lang_red, locale_green, locale_red, localetz_green,
+let green_tick, green_benign, green_screen, red_cross, red_benign, red_screen, sgtick, sbx,
+	rfp_green, rfp_red, silent_green, silent_red, silent_rfp_green, silent_rfp_red,
+	nw_green, nw_red, default_green, default_red, match_green, match_red, fpp_green,
+	lang_green, lang_red, locale_green, locale_red, localetz_green,
 	localetz_red, intl_green, intl_red, tz_green, tz_red, desktopmode_green
 let bb_green, bb_red, bb_slider_red, bb_standard, bb_safer
 
@@ -114,9 +115,11 @@ function setNotations(isBold = false) {
 	green_tick = sg+"<span class='"+ health +"'>"+ tick +'</span>'+sc,
 	green_tick0 = sg+"<span class='health'>"+ tick0 +'</span>'+sc,
 	green_benign = sg+"[<span class='"+ health +"'>"+ tick +'</span> benign]'+sc,
+	green_screen = sg+"[<span class='"+ health +"'>"+ tick +'</span> vs outer]'+sc,
 	red_cross = sb+"<span class='"+ health +"'>"+ cross +'</span>'+ sc,
 	red_cross0 = sb+"<span class='health'>"+ cross0 +'</span>'+ sc,
 	red_benign = sb+"[<span class='"+ health +"'>"+ cross +'</span> benign]'+ sc,
+	red_screen = sb+"[<span class='"+ health +"'>"+ cross +'</span> vs outer]'+ sc,
 	sgtick = sg +"[<span class='"+ health +"'>"+ tick +'</span> ', 
 	sbx = sb +"[<span class='"+ health +"'>" + cross +'</span> ',
 	rfp_green = sgtick+'RFP]'+sc,

@@ -585,7 +585,7 @@ const get_scr_measure = (isElementFS) => new Promise(resolve => {
 			addDisplay(1, 'size_dock', '['+ dockStr +': '+ dockW +' x '+ dockH +']','', notation)
 
 			// screen = outer
-			notation = red_benign
+			notation = red_screen
 			let aSizes = [scrW, scrH, outerW, outerH], canCompare = true
 			aSizes.forEach(function(s){ // are they all numeric, else fail
 				if ('number' !== typeFn(s)) {canCompare = false}
@@ -600,7 +600,7 @@ const get_scr_measure = (isElementFS) => new Promise(resolve => {
 					//for now lets ignore this check when in FS etc
 					notation = ''
 				} else {
-					if (!isMatch) {notation = green_benign}
+					if (!isMatch) {notation = green_screen}
 				}
 			}
 			addDisplay(1, 'size_screen','','', notation)
