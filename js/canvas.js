@@ -306,498 +306,8 @@ function check_png_info(dataURL) {
 	}
 }
 
-const get_canvas_getcopy = (sizeW, sizeH, source ='') => new Promise(resolve => {
-	// getImageData + copyTo
-	// FF130+
-		// https://developer.mozilla.org/en-US/docs/Web/API/VideoFrame/VideoFrame
-		// https://developer.mozilla.org/en-US/docs/Web/API/VideoFrame/copyTo
-
-	var known = {
-		createHashes: function(testNo, source){
-			let isCanvas
-			let isCanvasSolid
-			let isContext
-			let isContextSolid
-
-			let outputs = [
-				{
-					name: 'copyTo'+ source,
-					value: function(){
-						const METRIC = 'copyTo'+ source
-						// don't retest on errors
-						if (undefined !== oErrors[METRIC]) {return zErr}
-						try {
-							if (undefined == window.VideoFrame) {throw 'undefined'}
-							if (runST) {foo++} // use runST to match other canvas
-							let canvas = (undefined == isCanvas ? getKnown('canvas') : isCanvas)
-							// https://developer.mozilla.org/en-US/docs/Web/API/VideoFrame/format
-							var frame = new VideoFrame(canvas, {timestamp: 0, format: 'RGBA'})
-							let imageData = new Uint8Array(pixelcount * 4)
-							Promise.all([
-								frame.copyTo(imageData)
-							]).then(function(){
-								if (runST) {imageData = null}
-								if ('object' !== typeFn(imageData, true)) {throw zErrType + typeFn(imageData)}
-								if ('BGRA' == frame.format) {
-									for (let x=0; x < pixelcount; x++) {
-										let k = x * 4, B = imageData[k], R = imageData[k+2]
-										imageData[k] = R; imageData[k+2] = B
-									}
-								}
-								oData[METRIC][testNo] = imageData
-								try {frame.close()} catch(e) {}
-								return 'success'
-							})
-						} catch(e) {
-							oErrors[METRIC] = e+''
-							return zErr
-						}
-					}
-				},
-				{
-					name: 'copyTo_solid'+ (isDoc ? '' : source),
-					value: function(){
-						// we don't need a source string for solids, we only do one test
-						const METRIC = 'copyTo_solid'+ (isDoc ? '' : source)
-						// we don't need multiple solid tests
-						if (!isDoc) {return zSKIP}
-						// don't retest on errors
-						if (undefined !== oErrors[METRIC]) {return zErr}
-						try {
-							if (runST) {foo++} // use runST to match other canvas
-							if (undefined == window.VideoFrame) {throw 'undefined'}
-							let canvas = (undefined == isCanvasSolid ? getKnownSolid('canvas') : isCanvasSolid)
-							var frame = new VideoFrame(canvas, {timestamp: 0, format: 'RGBA'})
-							let imageData = new Uint8Array(pixelcount * 4)
-							Promise.all([
-								frame.copyTo(imageData)
-							]).then(function(res){
-								if (runST) {imageData = null}
-								if ('object' !== typeFn(imageData, true)) {throw zErrType + typeFn(imageData)}						
-								if ('BGRA' == frame.format) {
-									for (let x=0; x < pixelcount; x++) {
-										let k = x * 4, B = imageData[k], R = imageData[k+2]
-										imageData[k] = R; imageData[k+2] = B
-									}
-								}
-								oData[METRIC][testNo] = imageData
-								try {frame.close()} catch(e) {}
-								return 'success'
-							})
-						} catch(e) {
-							oErrors[METRIC] = e+''
-							return zErr
-						}
-					}
-				},
-				{
-					name: 'getImageData'+ source,
-					value: function(){
-						const METRIC = 'getImageData'+ source
-						// don't retest on errors
-						if (undefined !== oErrors[METRIC]) {return zErr}
-						try {
-							let context = (undefined == isContext ? getKnown() : isContext)
-							let imageData = context.getImageData(0,0, sizeW, sizeH)
-							if (runST) {imageData = null} else if (runSI) {imageData = {}}
-							if ('object' !== typeFn(imageData, true)) {throw zErrType + typeFn(imageData)}
-							let expected = '[object ImageData]'
-							if (imageData+'' !== expected) {throw zErrInvalid +'expected '+ expected +': got '+ imageData +''}
-							oData[METRIC][testNo] = imageData.data
-							return 'success'
-						} catch(e) {
-							oErrors[METRIC] = e+''
-							return zErr
-						}
-					}
-				},
-				{
-					name: 'getImageData_solid'+ (isDoc ? '' : source),
-					value: function(){
-						// we don't need a source string for solids, we only do one test
-						const METRIC = 'getImageData_solid'+ (isDoc ? '' : source)
-						// we don't need multiple solid tests
-						if (!isDoc) {return zSKIP}
-						// don't retest on errors
-						if (undefined !== oErrors[METRIC]) {return zErr}
-						try {
-							let context = (undefined == isContextSolid ? getKnownSolid() : isContextSolid)
-							let imageData = context.getImageData(0,0, sizeW, sizeH)
-							if (runST) {imageData = null} else if (runSI) {imageData = {}}
-							if ('object' !== typeFn(imageData, true)) {throw zErrType + typeFn(imageData)}
-							let expected = '[object ImageData]'
-							if (imageData+'' !== expected) {throw zErrInvalid +'expected '+ expected +': got '+ imageData +''}
-							oData[METRIC][testNo] = imageData.data
-							return 'success'
-						} catch(e) {
-							oErrors[METRIC] = e+''
-							return zErr
-						}
-					}
-				},
-			];
-			function getKnown(type){
-				let canvas
-				if ('_nowindow' == source) {
-					let doc = document.implementation.createHTMLDocument('')
-					canvas = doc.createElement('canvas')
-					canvas.width = sizeW; canvas.height = sizeH
-				} else if ('_offscreen' == source) {
-					canvas = new OffscreenCanvas(sizeW, sizeH)
-				} else {
-					canvas = document.createElement('canvas')
-					canvas.width = sizeW; canvas.height = sizeH
-				}
-				let ctx = canvas.getContext('2d')
-				// color the background
-				ctx.fillStyle = 'rgba('+ oCanvasInfo.draw_solid +')'
-				ctx.fillRect(0, 0, sizeW, sizeH)
-				// trigger fillText stealth: try to cover every pixel
-				let fpText = '\u2588\u2588\u2588\u2588' // full block
-				ctx.font = '512px sans-serif' // large
-				ctx.textBaseline = 'top'
-				ctx.textBaseline = 'alphabetic'
-				ctx.fillText(fpText,0,0)
-				let dataToDraw = oCanvasInfo.draw_data
-				let ignore = 'rgba('+ oCanvasInfo.draw_solid +')'
-				for (let y=0; y < sizeH; y++) {
-					for (let x=0; x < sizeW; x++) {
-						let style = dataToDraw[(y * sizeW) + x]
-						if (style !== ignore) {
-							ctx.fillStyle = style
-							ctx.fillRect(x, y, 1, 1)
-						}
-					}
-				}
-				oCanvasInfo.draws['getImageDataCopyTo'].push(source +' '+ testNo +' image')
-				isCanvas = canvas
-				isContext = ctx
-				return ('canvas' == type ? isCanvas : isContext)
-			}
-			function getKnownSolid(type){
-				let canvas = document.createElement('canvas')
-				canvas.width = sizeW; canvas.height = sizeH
-				let ctx = canvas.getContext('2d')
-				ctx.fillStyle = 'rgba('+ oCanvasInfo.draw_solid +')'
-				ctx.fillRect(0, 0, sizeW, sizeH)
-				oCanvasInfo.draws['getImageDataCopyTo'].push(source +' '+ testNo +' solid')
-				isCanvasSolid = canvas
-				isContextSolid = ctx
-				return ('canvas' == type ? isCanvasSolid : isContextSolid)
-			}
-			function isSupported(output){
-				if (output.name.includes('get')) {
-					return !!(window[property]? window[property]: window.HTMLCanvasElement).prototype['getImageData']
-				} else {
-					let supported = undefined !== window[property]
-					if (supported) {supported = undefined !== window.VideoFrame	}
-					return supported
-				}
-			}
-			var finished = Promise.all(outputs.map(function(output){
-				return new Promise(function(resolve, reject){
-					var displayValue
-					let supported = isSupported(output)
-					if (supported){
-						displayValue = output.value()
-					} else {
-						oErrors[output.name] = zNA; displayValue = zNA
-					}
-					Promise.resolve(displayValue).then(function(displayValue){
-						output.displayValue = displayValue
-						resolve(output)
-					}, function(e){
-						oErrors[output.name] = e+''; output.displayValue = zErr
-						resolve(zErr)
-					})
-				})
-			}))
-			return finished
-		}
-	}
-
-	let pixelcount = oCanvasInfo.pixelcount
-	let oData = {}, oErrors = {}, oRaw = {}, isDoc = '_doc' == source
-	oData['copyTo'+ source] = {}
-	oData['getImageData'+ source] = {}
-	if (isDoc) {
-		oData['copyTo_solid'] = {}
-		oData['getImageData_solid'] = {}
-	}
-	let property = '_offscreen' == source ? 'OffscreenCanvasRenderingContext2D' : 'CanvasRenderingContext2D'
-	Promise.all([
-		known.createHashes(0, source),
-		known.createHashes(1, source),
-	]).then(function(res){
-		//let m = 'copyTo'+ source
-		//console.log(m, oData)
-		//console.log(m, oErrors)
-		//console.log(m, res)
-
-		let isProxyKey = ('_offscreen' == source ? 'Offscreen' : '') + 'CanvasRenderingContext2D.getImageData'
-		let isProxy = isProxyLie(isProxyKey)
-
-		for (const k of Object.keys(oData)) {
-			oCanvasInfo['rnd_results'][k] = oData[k]
-			let isSolidTest = k.includes('_solid')
-			let metric = 'canvas_'+ k
-			let isGetImage = k.includes('get')
-			let summarymetric = isGetImage ? 'getImageData' : 'copyTo'
-
-			// if an error, report that, else compare the two runs etc
-			let hash, data ='', notation = rfp_red, notationExtra = ''
-			if (undefined !== oErrors[k]) {
-				hash = oErrors[k]; data = zErr
-				// cleanup unsupported
-				if (zNA == hash) {
-					data =''
-					if (!isGetImage) {
-						// copyTo RFP notation: reason for unsupported can't be e.g. offscreen canvas
-						if (undefined !== window[property]) {notation = rfp_green}
-					}
-				}
-				oRaw[k] = hash
-				oRaw[k +'_match'] = zNA == hash ? hash : data
-				let display = zNA == hash ? hash : log_error(9, metric, hash)
-				addDisplay(9, metric, display,'', notation)
-				if (isSolidTest) {
-					addData(9, metric, (zNA == hash ? hash : data))
-				} else {
-					oCanvasInfo.summary[summarymetric][k] = {'health': notation, 'result': (zNA == hash ? hash : data)}
-				}
-			} else {
-				// persistent or per execution || no errors so we muct have two results
-					// tidy oRaw as we go since we've hashed results
-				let hash0 = mini(oData[k][0])
-				hash = mini(oData[k][1]) // always display a hash, make it the last one read
-				let oCheck = check_canvas_info(k, 1, hash) // use the last result to be consistent
-				let isPersistent = hash0 == hash
-
-				if ('skip' == oCheck) {
-					data = 'trustworthy' // the test is random, return a stable FP
-					oRaw[k] = oData[k][0]
-				} else {
-					// we have tampering
-					let isRFP = oCheck.rfp // used on getImageData
-					if (isPersistent) {
-						oRaw[k] = oData[k][0]
-						notationExtra = ' [persistent]'
-					} else {
-						oRaw[k] = {}
-						for (const j of Object.keys(oData[k])) {oRaw[k]['test' + j] = oData[k][j]}
-						notationExtra = ' [per execution]'
-						if (isGetImage) {
-							if (isRFP && !isProxy) {notation = rfp_green} // getImageData meets rfp stats, no lies
-						}
-					}
-					data = isPersistent ? 'persistent' : 'per execution'
-					notationExtra += ' '+ oCheck.notation
-					if (isGetImage && isGecko && rfp_green == notation) {
-						// getImageData RFP doesn't need oCheck.fp e.g. rgba | pixel % high | chaotic movement
-						data += ' | RFP' 
-					} else {
-						data += ' | '+ oCheck.fp
-					}
-					addDisplay(9, metric +'_note', s99 + notationExtra + sc)
-				}
-				if (isSolidTest) {
-					addBoth(9, metric, hash,'', notation, data)
-				} else {
-					addDisplay(9, metric, hash,'', notation)
-					oCanvasInfo.summary[summarymetric][k] = {'health': notation, 'result': ('' == data ? hash : data)}
-				}
-				oRaw[k +'_match'] = isPersistent ? hash : data
-			}
-		}
-		return resolve(oRaw)
-	})
-})
-
-const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => {
-	// isPointInPath + isPointInStroke
-
-	var known = {
-		createHashes: function(testNo, source){
-			let isContext 
-			let outputs = [
-				{
-					name: 'isPointInPath'+ source,
-					value: function(){
-						const METRIC = 'isPointInPath'+ source
-						// don't retest on errors
-						if (undefined !== oErrors[METRIC]) {return zErr}
-						try {
-							let context = (undefined == isContext ? getKnown() : isContext)
-							var data = new Uint8Array(sizeW * sizeH)
-							var dataR = context.isPointInPath(0, 0)
-							if (runST) {dataR = 0}
-							let typeCheck = typeFn(dataR)
-							if ('boolean' !== typeCheck) {throw zErrType + typeCheck}
-							for (let x = 0; x < sizeW; x++){
-								for (let y = 0; y < sizeH; y++){
-									data[y * sizeW + x] = context.isPointInPath(x, y)
-								}
-							}
-							data = data.join('') //+ (1 == testNo ? '5' : '') // test per execution
-							oData[METRIC][testNo] = data
-							return ''
-						} catch(e) {
-							oErrors[METRIC] = e+''
-							return zErr
-						}
-					}
-				},
-				{
-					name: 'isPointInStroke'+ source,
-					value: function(){
-						const METRIC = 'isPointInStroke'+ source
-						// don't retest on errors
-						if (undefined !== oErrors[METRIC]) {return zErr}
-						try {
-							let context = (undefined == isContext ? getKnown() : isContext)
-							var data = new Uint8Array(sizeW * sizeH)
-							var dataR = context.isPointInStroke(0, 0)
-							if (runST) {dataR = 'false'}
-							let typeCheck = typeFn(dataR)
-							if ('boolean' !== typeCheck) {throw zErrType + typeCheck}
-							for (let x = 0; x < sizeW; x++){
-								for (let y = 0; y < sizeH; y++){
-									data[y * sizeW + x] = context.isPointInStroke(x, y)
-								}
-							}
-							data = data.join('') //+ (1 == testNo ? '5' : '') // test per execution
-							oData[METRIC][testNo] = data
-							return ''
-						} catch(e) {
-							oErrors[METRIC] = e+''
-							return zErr
-						}
-					}
-				},
-			];
-			function isSupported(output){
-				let key = output.name.includes('Path') ? 'isPointInPath' : 'isPointInStroke'
-				return !!(window[property]? window[property]: window.HTMLCanvasElement).prototype[key]
-			}
-			function getKnown(){
-				let canvas
-				if ('_nowindow' == source) {
-					let doc = document.implementation.createHTMLDocument('')
-					canvas = doc.createElement('canvas')
-					canvas.width = sizeW; canvas.height = sizeH
-				} else if ('_offscreen' == source) {
-					canvas = new OffscreenCanvas(sizeW, sizeH)
-				} else {
-					canvas = document.createElement('canvas')
-					canvas.width = sizeW; canvas.height = sizeH
-				}
-				let ctx = canvas.getContext('2d')
-				ctx.fillStyle = 'rgba(255,255,255,255)'
-				ctx.beginPath()
-				ctx.rect(2,5,8,7)
-				ctx.closePath()
-				ctx.fill()
-				isContext = ctx
-				oCanvasInfo.draws.isPoint.push(source +' '+ testNo)
-				return isContext
-			}
-			var finished = Promise.all(outputs.map(function(output){
-				return new Promise(function(resolve, reject){
-					var displayValue
-					var supported = isSupported(output)
-					if (supported){
-						displayValue = output.value()
-					} else {
-						oErrors[output.name] = zNA; displayValue = zNA
-					}
-					Promise.resolve(displayValue).then(function(displayValue){
-						output.displayValue = displayValue
-						resolve(output)
-					}, function(e){
-						oErrors[output.name] = e+''; output.displayValue = zErr
-						resolve(zErr)
-					})
-				})
-			}))
-			return finished
-		}
-	}
-
-	let oData = {}, oErrors = {}, isDoc = '_doc' == source
-	oData['isPointInPath'+ source] = {}; oData['isPointInStroke'+ source] = {}
-	let property = '_offscreen' == source ? 'OffscreenCanvasRenderingContext2D' : 'CanvasRenderingContext2D'
-
-	Promise.all([
-		known.createHashes(0, source),
-		known.createHashes(1, source),
-	]).then(function(res){
-		//let m = 'isPoint'+ source
-		//console.log(m, oData)
-		//console.log(m, oErrors)
-		//console.log(m, res)
-
-		let oRaw = {}
-		let oKnown = {
-			// AFAICT these are the same on every engine, every platform, every config?
-			'path': ['db0e3f08'],
-			'stroke': ['a77e328a'],
-		}
-		for (const k of Object.keys(oData)) {
-			let metric = 'canvas_'+ k
-			let summarymetric = k.includes('Path') ? 'isPointInPath' : 'isPointInStroke'
-
-			// if an error,. report that, else compare the tfwo runs etc
-			let hash, data ='', notation = rfp_red, notationExtra = ''
-			if (undefined !== oErrors[k]) {
-				hash = oErrors[k]; data = zErr
-				// cleanup unsupported
-				if (zNA == hash) {data =''}
-				oRaw[k] = hash
-				oRaw[k +'_match'] = zNA == hash ? hash : data
-				let display = zNA == hash ? hash : log_error(9, metric, hash)
-				addDisplay(9, metric, display,'', notation)
-				oCanvasInfo.summary[summarymetric][k] = {'health': notation, 'result': (zNA == hash ? hash : data)}
-			} else {
-				// persistent or per execution || no errors so we must have two results
-					// tidy oRaw as we go since we've hashed results
-				let hash0 = mini(oData[k][0])
-				hash = mini(oData[k][1]) // always display a hash, make it the last one read
-				let isPersistent = hash0 == hash
-
-				let lookup = k.includes('Path') ? 'path' : 'stroke'
-				// only set notationExtra if tampered with
-				if (isPersistent) {
-					oRaw[k] = oData[k][0]
-					if (oKnown[lookup].includes(hash)) {
-						data = 'trustworthy'
-					} else {
-						notationExtra = ' [persistent]'
-						let isProxy = isProxyLie('CanvasRenderingContext2D.'+ k)
-						if ('93bd94c5' == hash && !isProxy) {notation = rfp_green} // persistent, all zeroes + no proxy lies
-					}
-				} else {
-					oRaw[k] = {}
-					for (const j of Object.keys(oData[k])) {oRaw[k]['test' + j] = oData[k][j]}
-					notationExtra = ' [per execution]'
-				}
-				// notationExtra is only set if tampered with
-				if (notationExtra.length) {
-					data = isPersistent ? 'persistent' : 'per execution'
-					if (isGecko && rfp_green == notation) {data += ' | RFP'}
-					addDisplay(9, metric +'_note', s99 + notationExtra + sc)
-				}
-				addDisplay(9, metric, hash,'', notation)
-				oCanvasInfo.summary[summarymetric][k] = {'health': notation, 'result': ('' == data ? hash : data)}
-				// if tampered with we don't want the hash: use notationExtra.length
-				oRaw[k +'_match'] = notationExtra.length ? data : hash
-			}
-		}
-		return resolve(oRaw)
-	})
-})
-
-const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
-	// toBlob + toDataURL
+const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
+	// toBlob + toDataURL: a constant/fixed canvas for all time
 
 	function check(data) {
 		// only called if per-execution
@@ -959,13 +469,14 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 				return !!(output.class? output.class: window.HTMLCanvasElement).prototype[key]
 			}
 			function getKnown(){
-				let canvas
+				let canvas, doc
 				if ('_nowindow' == source) {
-					let doc = document.implementation.createHTMLDocument('')
+					doc = document.implementation.createHTMLDocument('')
 					canvas = doc.createElement('canvas')
 					canvas.width = sizeW; canvas.height = sizeH
 				} else {
-					canvas = document.createElement('canvas')
+					doc = isDoc ? document : dom.tzpIframe.contentDocument
+					canvas = doc.createElement('canvas')
 					canvas.width = sizeW; canvas.height = sizeH
 				}
 				let ctx = canvas.getContext('2d')
@@ -989,7 +500,7 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 						}
 					}
 				}
-				oCanvasInfo.draws.toBlobDataURL.push(source +' '+ testNo +' image')
+				oCanvasInfo.draws.fixed.push(source +' '+ testNo +' image')
 				isContext = ctx
 				return isContext
 			}
@@ -999,7 +510,7 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 				let ctx = canvas.getContext('2d')
 				ctx.fillStyle = 'rgba('+ solidPink +')'
 				ctx.fillRect(0, 0, sizeW, sizeH)
-				oCanvasInfo.draws.toBlobDataURL.push(source +' '+ testNo +' solid')
+				oCanvasInfo.draws.fixed.push(source +' '+ testNo +' solid')
 				isContextSolid = ctx
 				return isContextSolid
 			}
@@ -1041,7 +552,7 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 		known.createHashes(0, source),
 		known.createHashes(1, source),
 	]).then(function(res){
-		//let m = 'toBlobDataURL'+ source
+		//let m = 'fixed'+ source
 		//console.log(m, oData)
 		//console.log(m, oErrors)
 		//console.log(m, res)
@@ -1187,6 +698,498 @@ const get_canvas_to = (sizeW, sizeH, source = '') => new Promise(resolve => {
 	})
 })
 
+const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => {
+	// isPointInPath + isPointInStroke
+
+	var known = {
+		createHashes: function(testNo, source){
+			let isContext 
+			let outputs = [
+				{
+					name: 'isPointInPath'+ source,
+					value: function(){
+						const METRIC = 'isPointInPath'+ source
+						// don't retest on errors
+						if (undefined !== oErrors[METRIC]) {return zErr}
+						try {
+							let context = (undefined == isContext ? getKnown() : isContext)
+							var data = new Uint8Array(sizeW * sizeH)
+							var dataR = context.isPointInPath(0, 0)
+							if (runST) {dataR = 0}
+							let typeCheck = typeFn(dataR)
+							if ('boolean' !== typeCheck) {throw zErrType + typeCheck}
+							for (let x = 0; x < sizeW; x++){
+								for (let y = 0; y < sizeH; y++){
+									data[y * sizeW + x] = context.isPointInPath(x, y)
+								}
+							}
+							data = data.join('') //+ (1 == testNo ? '5' : '') // test per execution
+							oData[METRIC][testNo] = data
+							return ''
+						} catch(e) {
+							oErrors[METRIC] = e+''
+							return zErr
+						}
+					}
+				},
+				{
+					name: 'isPointInStroke'+ source,
+					value: function(){
+						const METRIC = 'isPointInStroke'+ source
+						// don't retest on errors
+						if (undefined !== oErrors[METRIC]) {return zErr}
+						try {
+							let context = (undefined == isContext ? getKnown() : isContext)
+							var data = new Uint8Array(sizeW * sizeH)
+							var dataR = context.isPointInStroke(0, 0)
+							if (runST) {dataR = 'false'}
+							let typeCheck = typeFn(dataR)
+							if ('boolean' !== typeCheck) {throw zErrType + typeCheck}
+							for (let x = 0; x < sizeW; x++){
+								for (let y = 0; y < sizeH; y++){
+									data[y * sizeW + x] = context.isPointInStroke(x, y)
+								}
+							}
+							data = data.join('') //+ (1 == testNo ? '5' : '') // test per execution
+							oData[METRIC][testNo] = data
+							return ''
+						} catch(e) {
+							oErrors[METRIC] = e+''
+							return zErr
+						}
+					}
+				},
+			];
+			function isSupported(output){
+				let key = output.name.includes('Path') ? 'isPointInPath' : 'isPointInStroke'
+				return !!(window[property]? window[property]: window.HTMLCanvasElement).prototype[key]
+			}
+			function getKnown(){
+				let canvas, doc
+				if ('_nowindow' == source) {
+					doc = document.implementation.createHTMLDocument('')
+					canvas = doc.createElement('canvas')
+					canvas.width = sizeW; canvas.height = sizeH
+				} else if ('_offscreen' == source) {
+					canvas = new OffscreenCanvas(sizeW, sizeH)
+				} else {
+					doc = isDoc ? document : dom.tzpIframe.contentDocument
+					canvas = doc.createElement('canvas')
+					canvas.width = sizeW; canvas.height = sizeH
+				}
+				let ctx = canvas.getContext('2d')
+				ctx.fillStyle = 'rgba(255,255,255,255)'
+				ctx.beginPath()
+				ctx.rect(2,5,8,7)
+				ctx.closePath()
+				ctx.fill()
+				isContext = ctx
+				oCanvasInfo.draws.isPoint.push(source +' '+ testNo)
+				return isContext
+			}
+			var finished = Promise.all(outputs.map(function(output){
+				return new Promise(function(resolve, reject){
+					var displayValue
+					var supported = isSupported(output)
+					if (supported){
+						displayValue = output.value()
+					} else {
+						oErrors[output.name] = zNA; displayValue = zNA
+					}
+					Promise.resolve(displayValue).then(function(displayValue){
+						output.displayValue = displayValue
+						resolve(output)
+					}, function(e){
+						oErrors[output.name] = e+''; output.displayValue = zErr
+						resolve(zErr)
+					})
+				})
+			}))
+			return finished
+		}
+	}
+
+	let oData = {}, oErrors = {}, isDoc = '_doc' == source
+	oData['isPointInPath'+ source] = {}; oData['isPointInStroke'+ source] = {}
+	let property = '_offscreen' == source ? 'OffscreenCanvasRenderingContext2D' : 'CanvasRenderingContext2D'
+
+	Promise.all([
+		known.createHashes(0, source),
+		known.createHashes(1, source),
+	]).then(function(res){
+		//let m = 'isPoint'+ source
+		//console.log(m, oData)
+		//console.log(m, oErrors)
+		//console.log(m, res)
+
+		let oRaw = {}
+		let oKnown = {
+			// AFAICT these are the same on every engine, every platform, every config?
+			'path': ['db0e3f08'],
+			'stroke': ['a77e328a'],
+		}
+		for (const k of Object.keys(oData)) {
+			let metric = 'canvas_'+ k
+			let summarymetric = k.includes('Path') ? 'isPointInPath' : 'isPointInStroke'
+
+			// if an error,. report that, else compare the tfwo runs etc
+			let hash, data ='', notation = rfp_red, notationExtra = ''
+			if (undefined !== oErrors[k]) {
+				hash = oErrors[k]; data = zErr
+				// cleanup unsupported
+				if (zNA == hash) {data =''}
+				oRaw[k] = hash
+				oRaw[k +'_match'] = zNA == hash ? hash : data
+				let display = zNA == hash ? hash : log_error(9, metric, hash)
+				addDisplay(9, metric, display,'', notation)
+				oCanvasInfo.summary[summarymetric][k] = {'health': notation, 'result': (zNA == hash ? hash : data)}
+			} else {
+				// persistent or per execution || no errors so we must have two results
+					// tidy oRaw as we go since we've hashed results
+				let hash0 = mini(oData[k][0])
+				hash = mini(oData[k][1]) // always display a hash, make it the last one read
+				let isPersistent = hash0 == hash
+
+				let lookup = k.includes('Path') ? 'path' : 'stroke'
+				// only set notationExtra if tampered with
+				if (isPersistent) {
+					oRaw[k] = oData[k][0]
+					if (oKnown[lookup].includes(hash)) {
+						data = 'trustworthy'
+					} else {
+						notationExtra = ' [persistent]'
+						let isProxy = isProxyLie('CanvasRenderingContext2D.'+ k)
+						if ('93bd94c5' == hash && !isProxy) {notation = rfp_green} // persistent, all zeroes + no proxy lies
+					}
+				} else {
+					oRaw[k] = {}
+					for (const j of Object.keys(oData[k])) {oRaw[k]['test' + j] = oData[k][j]}
+					notationExtra = ' [per execution]'
+				}
+				// notationExtra is only set if tampered with
+				if (notationExtra.length) {
+					data = isPersistent ? 'persistent' : 'per execution'
+					if (isGecko && rfp_green == notation) {data += ' | RFP'}
+					addDisplay(9, metric +'_note', s99 + notationExtra + sc)
+				}
+				addDisplay(9, metric, hash,'', notation)
+				oCanvasInfo.summary[summarymetric][k] = {'health': notation, 'result': ('' == data ? hash : data)}
+				// if tampered with we don't want the hash: use notationExtra.length
+				oRaw[k +'_match'] = notationExtra.length ? data : hash
+			}
+		}
+		return resolve(oRaw)
+	})
+})
+
+const get_canvas_random = (sizeW, sizeH, source ='') => new Promise(resolve => {
+	// getImageData + copyTo: randomized canvas per section ruin
+	// FF130+
+		// https://developer.mozilla.org/en-US/docs/Web/API/VideoFrame/VideoFrame
+		// https://developer.mozilla.org/en-US/docs/Web/API/VideoFrame/copyTo
+
+	var known = {
+		createHashes: function(testNo, source){
+			let isCanvas
+			let isCanvasSolid
+			let isContext
+			let isContextSolid
+
+			let outputs = [
+				{
+					name: 'copyTo'+ source,
+					value: function(){
+						const METRIC = 'copyTo'+ source
+						// don't retest on errors
+						if (undefined !== oErrors[METRIC]) {return zErr}
+						try {
+							if (undefined == window.VideoFrame) {throw 'undefined'}
+							if (runST) {foo++} // use runST to match other canvas
+							let canvas = (undefined == isCanvas ? getKnown('canvas') : isCanvas)
+							// https://developer.mozilla.org/en-US/docs/Web/API/VideoFrame/format
+							var frame = new VideoFrame(canvas, {timestamp: 0, format: 'RGBA'})
+							let imageData = new Uint8Array(pixelcount * 4)
+							Promise.all([
+								frame.copyTo(imageData)
+							]).then(function(){
+								if (runST) {imageData = null}
+								if ('object' !== typeFn(imageData, true)) {throw zErrType + typeFn(imageData)}
+								if ('BGRA' == frame.format) {
+									for (let x=0; x < pixelcount; x++) {
+										let k = x * 4, B = imageData[k], R = imageData[k+2]
+										imageData[k] = R; imageData[k+2] = B
+									}
+								}
+								oData[METRIC][testNo] = imageData
+								try {frame.close()} catch(e) {}
+								return 'success'
+							})
+						} catch(e) {
+							oErrors[METRIC] = e+''
+							return zErr
+						}
+					}
+				},
+				{
+					name: 'copyTo_solid'+ (isDoc ? '' : source),
+					value: function(){
+						// we don't need a source string for solids, we only do one test
+						const METRIC = 'copyTo_solid'+ (isDoc ? '' : source)
+						// we don't need multiple solid tests
+						if (!isDoc) {return zSKIP}
+						// don't retest on errors
+						if (undefined !== oErrors[METRIC]) {return zErr}
+						try {
+							if (runST) {foo++} // use runST to match other canvas
+							if (undefined == window.VideoFrame) {throw 'undefined'}
+							let canvas = (undefined == isCanvasSolid ? getKnownSolid('canvas') : isCanvasSolid)
+							var frame = new VideoFrame(canvas, {timestamp: 0, format: 'RGBA'})
+							let imageData = new Uint8Array(pixelcount * 4)
+							Promise.all([
+								frame.copyTo(imageData)
+							]).then(function(res){
+								if (runST) {imageData = null}
+								if ('object' !== typeFn(imageData, true)) {throw zErrType + typeFn(imageData)}						
+								if ('BGRA' == frame.format) {
+									for (let x=0; x < pixelcount; x++) {
+										let k = x * 4, B = imageData[k], R = imageData[k+2]
+										imageData[k] = R; imageData[k+2] = B
+									}
+								}
+								oData[METRIC][testNo] = imageData
+								try {frame.close()} catch(e) {}
+								return 'success'
+							})
+						} catch(e) {
+							oErrors[METRIC] = e+''
+							return zErr
+						}
+					}
+				},
+				{
+					name: 'getImageData'+ source,
+					value: function(){
+						const METRIC = 'getImageData'+ source
+						// don't retest on errors
+						if (undefined !== oErrors[METRIC]) {return zErr}
+						try {
+							let context = (undefined == isContext ? getKnown() : isContext)
+							let imageData = context.getImageData(0,0, sizeW, sizeH)
+							if (runST) {imageData = null} else if (runSI) {imageData = {}}
+							if ('object' !== typeFn(imageData, true)) {throw zErrType + typeFn(imageData)}
+							let expected = '[object ImageData]'
+							if (imageData+'' !== expected) {throw zErrInvalid +'expected '+ expected +': got '+ imageData +''}
+							oData[METRIC][testNo] = imageData.data
+							return 'success'
+						} catch(e) {
+							oErrors[METRIC] = e+''
+							return zErr
+						}
+					}
+				},
+				{
+					name: 'getImageData_solid'+ (isDoc ? '' : source),
+					value: function(){
+						// we don't need a source string for solids, we only do one test
+						const METRIC = 'getImageData_solid'+ (isDoc ? '' : source)
+						// we don't need multiple solid tests
+						if (!isDoc) {return zSKIP}
+						// don't retest on errors
+						if (undefined !== oErrors[METRIC]) {return zErr}
+						try {
+							let context = (undefined == isContextSolid ? getKnownSolid() : isContextSolid)
+							let imageData = context.getImageData(0,0, sizeW, sizeH)
+							if (runST) {imageData = null} else if (runSI) {imageData = {}}
+							if ('object' !== typeFn(imageData, true)) {throw zErrType + typeFn(imageData)}
+							let expected = '[object ImageData]'
+							if (imageData+'' !== expected) {throw zErrInvalid +'expected '+ expected +': got '+ imageData +''}
+							oData[METRIC][testNo] = imageData.data
+							return 'success'
+						} catch(e) {
+							oErrors[METRIC] = e+''
+							return zErr
+						}
+					}
+				},
+			];
+			function getKnown(type){
+				let canvas, doc
+				if ('_nowindow' == source) {
+					doc = document.implementation.createHTMLDocument('')
+					canvas = doc.createElement('canvas')
+					canvas.width = sizeW; canvas.height = sizeH
+				} else if ('_offscreen' == source) {
+					canvas = new OffscreenCanvas(sizeW, sizeH)
+				} else {
+					doc = isDoc ? document : dom.tzpIframe.contentDocument
+					canvas = doc.createElement('canvas')
+					canvas.width = sizeW; canvas.height = sizeH
+				}
+				let ctx = canvas.getContext('2d')
+				// color the background
+				ctx.fillStyle = 'rgba('+ oCanvasInfo.draw_solid +')'
+				ctx.fillRect(0, 0, sizeW, sizeH)
+				// trigger fillText stealth: try to cover every pixel
+				let fpText = '\u2588\u2588\u2588\u2588' // full block
+				ctx.font = '512px sans-serif' // large
+				ctx.textBaseline = 'top'
+				ctx.textBaseline = 'alphabetic'
+				ctx.fillText(fpText,0,0)
+				let dataToDraw = oCanvasInfo.draw_data
+				let ignore = 'rgba('+ oCanvasInfo.draw_solid +')'
+				for (let y=0; y < sizeH; y++) {
+					for (let x=0; x < sizeW; x++) {
+						let style = dataToDraw[(y * sizeW) + x]
+						if (style !== ignore) {
+							ctx.fillStyle = style
+							ctx.fillRect(x, y, 1, 1)
+						}
+					}
+				}
+				oCanvasInfo.draws['random'].push(source +' '+ testNo +' image')
+				isCanvas = canvas
+				isContext = ctx
+				return ('canvas' == type ? isCanvas : isContext)
+			}
+			function getKnownSolid(type){
+				let canvas = document.createElement('canvas')
+				canvas.width = sizeW; canvas.height = sizeH
+				let ctx = canvas.getContext('2d')
+				ctx.fillStyle = 'rgba('+ oCanvasInfo.draw_solid +')'
+				ctx.fillRect(0, 0, sizeW, sizeH)
+				oCanvasInfo.draws['random'].push(source +' '+ testNo +' solid')
+				isCanvasSolid = canvas
+				isContextSolid = ctx
+				return ('canvas' == type ? isCanvasSolid : isContextSolid)
+			}
+			function isSupported(output){
+				if (output.name.includes('get')) {
+					return !!(window[property]? window[property]: window.HTMLCanvasElement).prototype['getImageData']
+				} else {
+					let supported = undefined !== window[property]
+					if (supported) {supported = undefined !== window.VideoFrame	}
+					return supported
+				}
+			}
+			var finished = Promise.all(outputs.map(function(output){
+				return new Promise(function(resolve, reject){
+					var displayValue
+					let supported = isSupported(output)
+					if (supported){
+						displayValue = output.value()
+					} else {
+						oErrors[output.name] = zNA; displayValue = zNA
+					}
+					Promise.resolve(displayValue).then(function(displayValue){
+						output.displayValue = displayValue
+						resolve(output)
+					}, function(e){
+						oErrors[output.name] = e+''; output.displayValue = zErr
+						resolve(zErr)
+					})
+				})
+			}))
+			return finished
+		}
+	}
+
+	let pixelcount = oCanvasInfo.pixelcount
+	let oData = {}, oErrors = {}, oRaw = {}, isDoc = '_doc' == source
+	oData['copyTo'+ source] = {}
+	oData['getImageData'+ source] = {}
+	if (isDoc) {
+		oData['copyTo_solid'] = {}
+		oData['getImageData_solid'] = {}
+	}
+	let property = '_offscreen' == source ? 'OffscreenCanvasRenderingContext2D' : 'CanvasRenderingContext2D'
+	Promise.all([
+		known.createHashes(0, source),
+		known.createHashes(1, source),
+	]).then(function(res){
+		//let m = 'copyTo'+ source
+		//console.log(m, oData)
+		//console.log(m, oErrors)
+		//console.log(m, res)
+
+		let isProxyKey = ('_offscreen' == source ? 'Offscreen' : '') + 'CanvasRenderingContext2D.getImageData'
+		let isProxy = isProxyLie(isProxyKey)
+
+		for (const k of Object.keys(oData)) {
+			oCanvasInfo['rnd_results'][k] = oData[k]
+			let isSolidTest = k.includes('_solid')
+			let metric = 'canvas_'+ k
+			let isGetImage = k.includes('get')
+			let summarymetric = isGetImage ? 'getImageData' : 'copyTo'
+
+			// if an error, report that, else compare the two runs etc
+			let hash, data ='', notation = rfp_red, notationExtra = ''
+			if (undefined !== oErrors[k]) {
+				hash = oErrors[k]; data = zErr
+				// cleanup unsupported
+				if (zNA == hash) {
+					data =''
+					if (!isGetImage) {
+						// copyTo RFP notation: reason for unsupported can't be e.g. offscreen canvas
+						if (undefined !== window[property]) {notation = rfp_green}
+					}
+				}
+				oRaw[k] = hash
+				oRaw[k +'_match'] = zNA == hash ? hash : data
+				let display = zNA == hash ? hash : log_error(9, metric, hash)
+				addDisplay(9, metric, display,'', notation)
+				if (isSolidTest) {
+					addData(9, metric, (zNA == hash ? hash : data))
+				} else {
+					oCanvasInfo.summary[summarymetric][k] = {'health': notation, 'result': (zNA == hash ? hash : data)}
+				}
+			} else {
+				// persistent or per execution || no errors so we muct have two results
+					// tidy oRaw as we go since we've hashed results
+				let hash0 = mini(oData[k][0])
+				hash = mini(oData[k][1]) // always display a hash, make it the last one read
+				let oCheck = check_canvas_info(k, 1, hash) // use the last result to be consistent
+				let isPersistent = hash0 == hash
+
+				if ('skip' == oCheck) {
+					data = 'trustworthy' // the test is random, return a stable FP
+					oRaw[k] = oData[k][0]
+				} else {
+					// we have tampering
+					let isRFP = oCheck.rfp // used on getImageData
+					if (isPersistent) {
+						oRaw[k] = oData[k][0]
+						notationExtra = ' [persistent]'
+					} else {
+						oRaw[k] = {}
+						for (const j of Object.keys(oData[k])) {oRaw[k]['test' + j] = oData[k][j]}
+						notationExtra = ' [per execution]'
+						if (isGetImage) {
+							if (isRFP && !isProxy) {notation = rfp_green} // getImageData meets rfp stats, no lies
+						}
+					}
+					data = isPersistent ? 'persistent' : 'per execution'
+					notationExtra += ' '+ oCheck.notation
+					if (isGetImage && isGecko && rfp_green == notation) {
+						// getImageData RFP doesn't need oCheck.fp e.g. rgba | pixel % high | chaotic movement
+						data += ' | RFP' 
+					} else {
+						data += ' | '+ oCheck.fp
+					}
+					addDisplay(9, metric +'_note', s99 + notationExtra + sc)
+				}
+				if (isSolidTest) {
+					addBoth(9, metric, hash,'', notation, data)
+				} else {
+					addDisplay(9, metric, hash,'', notation)
+					oCanvasInfo.summary[summarymetric][k] = {'health': notation, 'result': ('' == data ? hash : data)}
+				}
+				oRaw[k +'_match'] = isPersistent ? hash : data
+			}
+		}
+		return resolve(oRaw)
+	})
+})
+
 const outputCanvas = () => new Promise(resolve => {
 	if (gRun && sectionIgnore.includes('canvas')) {return resolve()}
 
@@ -1255,7 +1258,7 @@ const outputCanvas = () => new Promise(resolve => {
 			'drawn_hash': mini(tmpDrawn),
 			'drawn_solid': tmpSolid,
 			'drawn_solid_hash': mini(tmpSolid),
-			'draws': {'getImageDataCopyTo': [], 'isPoint': [], 'toBlobDataURL': []},
+			'draws': {'random': [], 'isPoint': [], 'fixed': []},
 				// ^ track: draw only once per testNo
 				// must draw per testNo as spoof could be when drawing not reading
 			'height': sizeH,
@@ -1274,16 +1277,23 @@ const outputCanvas = () => new Promise(resolve => {
 		}
 	}
 
+	// iframe: we use tzpIframe.contentDocument which is an empty generic about:blank
 	generate()
 	Promise.all([
-		get_canvas_getcopy(sizeW, sizeH, '_doc'),
-		get_canvas_getcopy(sizeW, sizeH, '_nowindow'),
-		get_canvas_getcopy(sizeW, sizeH, '_offscreen'),
+		// fixed
+		get_canvas_fixed(sizeW, sizeH, '_doc'),
+		get_canvas_fixed(sizeW, sizeH, '_iframe'),
+		get_canvas_fixed(sizeW, sizeH, '_nowindow'),
+		// isPoint
 		get_canvas_ispoint(sizeW, sizeH, '_doc'),
+		get_canvas_ispoint(sizeW, sizeH, '_iframe'),
 		get_canvas_ispoint(sizeW, sizeH, '_nowindow'),
 		get_canvas_ispoint(sizeW, sizeH, '_offscreen'),
-		get_canvas_to(sizeW, sizeH, '_doc'),
-		get_canvas_to(sizeW, sizeH, '_nowindow'),
+		// random
+		get_canvas_random(sizeW, sizeH, '_doc'),
+		get_canvas_random(sizeW, sizeH, '_iframe'),
+		get_canvas_random(sizeW, sizeH, '_nowindow'),
+		get_canvas_random(sizeW, sizeH, '_offscreen'),
 	]).then(function(res){
 		//console.log(res)
 		let newobj = {}, tmpmatch = {}
@@ -1384,12 +1394,12 @@ const outputCanvas = () => new Promise(resolve => {
 			// i.e ATM we don't get 'persistent | deBG | FPP' to group on. The hash is sufficient
 		let oHashes = {
 			'image': [
-				'4f8dadf5', // SPEC
-				'7c3632dd', // RFP {"n/a": [ copyTo* ], "per execution | RFP": [ everything else ]}
+				'6a34013a', // SPEC
+				'f715a652', // RFP {"n/a": [ copyTo* ], "per execution | RFP": [ everything else ]}
 			],
 			'isPoint': [
-				'29725039', // SPEC
-				'275a01f7', // RFP {"persistent | RFP": [ everything ]}
+				'2319e960', // SPEC
+				'0d1537cc', // RFP {"persistent | RFP": [ everything ]}
 			],
 			'solid': [
 				'39205869', // SPEC
