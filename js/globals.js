@@ -104,10 +104,10 @@ let tick = '✓', // ✓ u2713, 🗸 u1F5F8
 
 // notation
 let green_tick, green_benign, green_screen, red_cross, red_benign, red_screen, sgtick, sbx,
-	rfp_green, rfp_red, silent_green, silent_red, silent_rfp_green, silent_rfp_red,
-	nw_green, nw_red, default_green, default_red, match_green, match_red, fpp_green,
-	lang_green, lang_red, locale_green, locale_red, localetz_green,
-	localetz_red, intl_green, intl_red, tz_green, tz_red, desktopmode_green
+	rfp_green, rfp_red, fpp_green, silent_green, silent_red, silent_rfp_green, silent_rfp_red,
+	silent_fpp_green, nw_green, nw_red, default_green, default_red, match_green, match_red,
+	lang_green, lang_red, locale_green, locale_red, localetz_green, localetz_red, intl_green,
+	intl_red, tz_green, tz_red, desktopmode_green
 let bb_green, bb_red, bb_slider_red, bb_standard, bb_safer
 
 function setNotations(isBold = false) {
@@ -124,17 +124,18 @@ function setNotations(isBold = false) {
 	sbx = sb +"[<span class='"+ health +"'>" + cross +'</span> ',
 	rfp_green = sgtick+'RFP]'+sc,
 	rfp_red = sbx+'RFP]'+sc,
+	fpp_green = sgtick+'FPP]'+sc,
 	silent_green = sg +"[<span class='healthsilent'>"+ tick +'</span>]'+ sc,
 	silent_red = sb +"[<span class='healthsilent'>" + cross +'</span>]'+ sc,
 	silent_rfp_green = sg +"[<span class='healthsilent'>"+ tick +'</span> RFP]'+ sc,
 	silent_rfp_red = sb +"[<span class='healthsilent'>" + cross +'</span> RFP]'+ sc,
+	silent_fpp_green = sg +"[<span class='healthsilent'>"+ tick +'</span> FPP]'+ sc,
 	nw_green = sgtick+'RFP newwin]'+sc,
 	nw_red = sbx+'RFP newwin]'+sc,
 	default_green = sgtick+'default]'+sc,
 	default_red = sbx+'default]'+sc,
 	match_green = sgtick+'match]'+sc,
 	match_red = sbx+'match]'+sc,
-	fpp_green = sgtick+'FPP]'+sc,
 	lang_green = sgtick+' languages]'+sc,
 	lang_red = sbx+' languages]'+sc,
 	locale_green = sgtick+' locale]'+sc,
