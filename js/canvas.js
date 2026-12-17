@@ -593,7 +593,7 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 			let summarymetric = k.includes('Blob') ? 'toBlob' : 'toDataURL'
 
 			// if an error,. report that, else compare the two runs etc
-			let hash, data ='', notation = rfp_red, notationExtra = ''
+			let hash, data ='', notation = (isSolidTest ? rfp_red : silent_rfp_red), notationExtra = ''
 			if (undefined !== oErrors[k]) {
 				hash = oErrors[k]; data = zErr
 				// cleanup unsupported
@@ -602,7 +602,6 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 				oRaw[k +'_match'] = zNA == hash ? hash : data
 				let display = zNA == hash ? hash : log_error(9, metric, hash)
 				addDisplay(9, metric, display,'', notation)
-
 				if (isSolidTest) {
 					addData(9, metric, (zNA == hash ? hash : data))
 				} else {
@@ -669,7 +668,8 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 						// don't allow BB to pass if FPP
 						if (isFPPFallback && isChunk) {
 							if (isGecko && !isProxy && oIDAT[lookup].includes(IDAThash)) {
-								notation = fpp_green // underlying data not changed, has chunks, !isProxy
+								// underlying data not changed, has chunks, !isProxy
+								notation = (isSolidTest ? fpp_green : silent_fpp_green)
 								data += ' | FPP'
 							}
 						}
@@ -681,8 +681,13 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 					for (const j of Object.keys(oData[k])) {oRaw[k]['test' + j] = oData[k][j]}
 					data = 'per execution'+ (isChunk ? ' | deBG' : '')
 					notationExtra = '[per execution'+ (isChunk ? ' | deBG' : '') +']'
-					notation = check(oData[k][1]) ? rfp_green : rfp_red
-					if (rfp_green == notation) {data += ' | RFP'}
+					let isRFP = check(oData[k][1])
+					if (isRFP) {
+						notation = isSolidTest ? rfp_green : silent_rfp_green
+						data += ' | RFP'
+					} else {
+						notation = isSolidTest ? rfp_red : silent_rfp_red
+					}
 				}
 				addDisplay(9, metric +'_note', s99 + notationExtra + sc)
 				if (isSolidTest) {
@@ -833,7 +838,7 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 			let summarymetric = k.includes('Path') ? 'isPointInPath' : 'isPointInStroke'
 
 			// if an error,. report that, else compare the tfwo runs etc
-			let hash, data ='', notation = rfp_red, notationExtra = ''
+			let hash, data ='', notation = silent_rfp_red, notationExtra = ''
 			if (undefined !== oErrors[k]) {
 				hash = oErrors[k]; data = zErr
 				// cleanup unsupported
@@ -859,7 +864,7 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 					} else {
 						notationExtra = ' [persistent]'
 						let isProxy = isProxyLie('CanvasRenderingContext2D.'+ k)
-						if ('93bd94c5' == hash && !isProxy) {notation = rfp_green} // persistent, all zeroes + no proxy lies
+						if ('93bd94c5' == hash && !isProxy) {notation = silent_rfp_green} // persistent, all zeroes + no proxy lies
 					}
 				} else {
 					oRaw[k] = {}
@@ -869,7 +874,7 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 				// notationExtra is only set if tampered with
 				if (notationExtra.length) {
 					data = isPersistent ? 'persistent' : 'per execution'
-					if (isGecko && rfp_green == notation) {data += ' | RFP'}
+					if (isGecko && silent_rfp_green == notation) {data += ' | RFP'}
 					addDisplay(9, metric +'_note', s99 + notationExtra + sc)
 				}
 				addDisplay(9, metric, hash,'', notation)
@@ -1122,7 +1127,7 @@ const get_canvas_random = (sizeW, sizeH, source ='') => new Promise(resolve => {
 			let summarymetric = isGetImage ? 'getImageData' : 'copyTo'
 
 			// if an error, report that, else compare the two runs etc
-			let hash, data ='', notation = rfp_red, notationExtra = ''
+			let hash, data ='', notation = (isSolidTest ? rfp_red : silent_rfp_red), notationExtra = ''
 			if (undefined !== oErrors[k]) {
 				hash = oErrors[k]; data = zErr
 				// cleanup unsupported
@@ -1130,7 +1135,9 @@ const get_canvas_random = (sizeW, sizeH, source ='') => new Promise(resolve => {
 					data =''
 					if (!isGetImage) {
 						// copyTo RFP notation: reason for unsupported can't be e.g. offscreen canvas
-						if (undefined !== window[property]) {notation = rfp_green}
+						if (undefined !== window[property]) {
+							notation = (isSolidTest ? rfp_green : silent_rfp_green)
+						}
 					}
 				}
 				oRaw[k] = hash
@@ -1164,12 +1171,15 @@ const get_canvas_random = (sizeW, sizeH, source ='') => new Promise(resolve => {
 						for (const j of Object.keys(oData[k])) {oRaw[k]['test' + j] = oData[k][j]}
 						notationExtra = ' [per execution]'
 						if (isGetImage) {
-							if (isRFP && !isProxy) {notation = rfp_green} // getImageData meets rfp stats, no lies
+							if (isRFP && !isProxy) { // getImageData meets rfp stats, no lies
+								notation = (isSolidTest ? rfp_green : silent_rfp_green)
+							}
 						}
 					}
 					data = isPersistent ? 'persistent' : 'per execution'
 					notationExtra += ' '+ oCheck.notation
-					if (isGetImage && isGecko && rfp_green == notation) {
+					let notationCheck = (isSolidTest ? rfp_green : silent_rfp_green)
+					if (isGetImage && isGecko && notationCheck == notation) {
 						// getImageData RFP doesn't need oCheck.fp e.g. rgba | pixel % high | chaotic movement
 						data += ' | RFP' 
 					} else {
@@ -1332,6 +1342,10 @@ const outputCanvas = () => new Promise(resolve => {
 			addDisplay(9, 'canvas_png', addButton(9,'canvas_png','PNG'))
 		}
 		// summaries
+		let oHealth = {
+			'getImageData': 'per execution | RFP',
+		}
+
 		for (const k of Object.keys(oCanvasInfo.summary)) {
 			let metric = 'canvas_'+ k
 			let fpdata = {}, setRes = new Set(), countSuccess = 0, notation ='', value
@@ -1346,15 +1360,25 @@ const outputCanvas = () => new Promise(resolve => {
 			let countTotal = Object.keys(oCanvasInfo.summary[k]).length
 			notation = (countSuccess == countTotal ? sg : sb) +'['+ countSuccess +'/'+ countTotal +']'+ sc
 
+			let healthnotation = rfp_red
 			if (1 == setRes.size) {
 				// strip RFP/FPP from summary display
 				let display = value.replace(' | FPP', '')
 				display = display.replace(' | RFP', '')
 				if (zErr == display) {display += 's'}
-				addBoth(9, metric, display,'', notation, value)
+				if (countSuccess == countTotal) {
+					// not mixed (setRes.size) and complete successes
+					healthnotation = rfp_green
+					// the only possible non-RFP passes possible are toBlob/toDataURL
+					if ('to' == k.slice(0, 2)) {
+						// if the summarized value is not RFP then it must be FPP
+						if (!value.includes('RFP')) {healthnotation = fpp_green}
+					}
+				}
+				addBoth(9, metric, display,'', notation + healthnotation, value)
 			} else {
 				addData(9, metric, fpdata, mini(fpdata))
-				addDisplay(9, metric, 'mixed','', notation)
+				addDisplay(9, metric, 'mixed','', notation + healthnotation)
 			}
 		}
 
@@ -1415,7 +1439,7 @@ const outputCanvas = () => new Promise(resolve => {
 				//sDetail[isScope][METRIC] = oMatches[type]
 				let btncolor = isCanvasMatch ? 'good' : 'bad'
 				let btnsymbol = isCanvasMatch ? tick : cross
-				let notation = addButton(btncolor, METRIC, "<span class='health'>"+ btnsymbol +"</span> matches")
+				let notation = addButton(btncolor, METRIC, "<span class='health'>"+ btnsymbol +"</span>")
 				addBoth(9, METRIC, hash, '', notation, oMatches[type])
 			} else {
 				addBoth(9, METRIC, hash, addButton(9, METRIC),'', oMatches[type])
