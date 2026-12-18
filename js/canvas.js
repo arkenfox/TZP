@@ -1359,7 +1359,7 @@ const outputCanvas = () => new Promise(resolve => {
 			}
 			let countTotal = Object.keys(oCanvasInfo.summary[k]).length
 			let strCount = countSuccess +'/'+ countTotal
-			notation = (countSuccess == countTotal ? sg : sb) +'['+ strCount +" <span class='health'></span>"
+			notation = (countSuccess == countTotal ? sg : sb) +'['+ strCount +"<span class='health'></span>"
 
 			if (1 == setRes.size) {
 				// strip RFP/FPP from summary display
@@ -1370,9 +1370,9 @@ const outputCanvas = () => new Promise(resolve => {
 					// not mixed (setRes.size) and complete successes
 					// the only possible non-RFP passes possible are toBlob/toDataURL
 						// but that's not to say that FPP won't cover more in the future
-					notation += (value.includes('FPP') ? 'FPP' : 'RFP') +']'+ sc
+					notation += (value.includes('FPP') ? ' FPP' : ' RFP') +']'+ sc
 				} else {
-					notation += 'RFP]'+ sc
+					notation += ' RFP]'+ sc
 				}
 				addBoth(9, metric, display,'', notation, value)
 			} else {
