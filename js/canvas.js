@@ -1358,9 +1358,9 @@ const outputCanvas = () => new Promise(resolve => {
 				if (health.includes(tick)) {countSuccess++}
 			}
 			let countTotal = Object.keys(oCanvasInfo.summary[k]).length
-			notation = (countSuccess == countTotal ? sg : sb) +'['+ countSuccess +'/'+ countTotal +']'+ sc
+			let strCount = countSuccess +'/'+ countTotal
+			notation = (countSuccess == countTotal ? sg : sb) +'['+ strCount +" <span class='health'></span>"
 
-			let healthnotation = rfp_red
 			if (1 == setRes.size) {
 				// strip RFP/FPP from summary display
 				let display = value.replace(' | FPP', '')
@@ -1368,17 +1368,18 @@ const outputCanvas = () => new Promise(resolve => {
 				if (zErr == display) {display += 's'}
 				if (countSuccess == countTotal) {
 					// not mixed (setRes.size) and complete successes
-					healthnotation = rfp_green
 					// the only possible non-RFP passes possible are toBlob/toDataURL
-					if ('to' == k.slice(0, 2)) {
-						// if the summarized value is not RFP then it must be FPP
-						if (!value.includes('RFP')) {healthnotation = fpp_green}
-					}
+						// but that's not to say that FPP won't cover more in the future
+					notation += (value.includes('FPP') ? 'FPP' : 'RFP') +']'+ sc
+				} else {
+					notation += 'RFP]'+ sc
 				}
-				addBoth(9, metric, display,'', notation + healthnotation, value)
+				addBoth(9, metric, display,'', notation, value)
 			} else {
+				// mixed: don't add RFP/FPP since we don't know which one it's trying to be
+				notation += ']'+ sc
 				addData(9, metric, fpdata, mini(fpdata))
-				addDisplay(9, metric, 'mixed','', notation + healthnotation)
+				addDisplay(9, metric, 'mixed','', notation)
 			}
 		}
 
