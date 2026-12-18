@@ -2801,8 +2801,13 @@ function addDisplay(section, metric, str ='', btn ='', notation ='', isLies = fa
 
 		} else if (notation.includes("class='health")) {
 			// health: just grab pass/fail
+			// was using includes('>'+ tick +'<') etc
 			let isPass
-			if (notation.includes('>'+ tick +'<')) {isPass = true} else if (notation.includes('>'+ cross +'<')) {isPass = false}
+			if (notation.includes("class='good") || notation.includes("class='btngood")) {
+				isPass = true
+			} else if (notation.includes("class='bad") || notation.includes("class='btnbad")) {
+				isPass = false
+			}
 			if (isPass !== undefined) {
 				gData['health'][isScope +'_collect'][metric] = [sectionMap[section], isPass]
 			}
