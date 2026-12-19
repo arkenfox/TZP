@@ -346,7 +346,7 @@ table td.secthash {
 	font-size: 12px;
 }
 table td.showhide {text-align: center; padding-top: 7px; padding-bottom: 7px;}
-tr td.border-bottom {
+tr td.border-bottom, div.border-bottom {
 	border-bottom: 1px solid var(--test99);
 	border-bottom-style: dashed;
 }
