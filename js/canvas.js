@@ -474,6 +474,8 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 					doc = document.implementation.createHTMLDocument('')
 				} else if ('_parseFromString' == source) {
 					doc = (new DOMParser).parseFromString('','application/xhtml+xml') // 'text/html'
+				} else if ('_parseHTMLUnsafe' == source) {
+					doc = Document.parseHTMLUnsafe('')
 				} else {
 					doc = isDoc ? document : dom.tzpIframe.contentDocument
 				}
@@ -778,6 +780,8 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 						doc = document.implementation.createHTMLDocument('')
 					} else if ('_parseFromString' == source) {
 						doc = (new DOMParser).parseFromString('','application/xhtml+xml') // 'text/html'
+					} else if ('_parseHTMLUnsafe' == source) {
+						doc = Document.parseHTMLUnsafe('')
 					} else {
 						doc = isDoc ? document : dom.tzpIframe.contentDocument
 					}
@@ -1028,6 +1032,8 @@ const get_canvas_random = (sizeW, sizeH, source ='') => new Promise(resolve => {
 						doc = document.implementation.createHTMLDocument('')
 					} else if ('_parseFromString' == source) {
 						doc = (new DOMParser).parseFromString('','application/xhtml+xml') // 'text/html'
+					} else if ('_parseHTMLUnsafe' == source) {
+						doc = Document.parseHTMLUnsafe('')
 					} else {
 						doc = isDoc ? document : dom.tzpIframe.contentDocument
 					}
@@ -1299,18 +1305,21 @@ const outputCanvas = () => new Promise(resolve => {
 		get_canvas_fixed(sizeW, sizeH, '_doc'),
 		get_canvas_fixed(sizeW, sizeH, '_iframe'),
 		get_canvas_fixed(sizeW, sizeH, '_parseFromString'),
+		get_canvas_fixed(sizeW, sizeH, '_parseHTMLUnsafe'),
 		// isPoint
 		get_canvas_ispoint(sizeW, sizeH, '_createHTMLDocument'),
 		get_canvas_ispoint(sizeW, sizeH, '_doc'),
 		get_canvas_ispoint(sizeW, sizeH, '_iframe'),
 		get_canvas_ispoint(sizeW, sizeH, '_offscreen'),
 		get_canvas_ispoint(sizeW, sizeH, '_parseFromString'),
+		get_canvas_ispoint(sizeW, sizeH, '_parseHTMLUnsafe'),
 		// random
 		get_canvas_random(sizeW, sizeH, '_createHTMLDocument'),
 		get_canvas_random(sizeW, sizeH, '_doc'),
 		get_canvas_random(sizeW, sizeH, '_iframe'),
 		get_canvas_random(sizeW, sizeH, '_offscreen'),
 		get_canvas_random(sizeW, sizeH, '_parseFromString'),
+		get_canvas_random(sizeW, sizeH, '_parseHTMLUnsafe'),
 	]).then(function(res){
 		//console.log(res)
 		let newobj = {}, tmpmatch = {}
@@ -1426,12 +1435,12 @@ const outputCanvas = () => new Promise(resolve => {
 			// i.e ATM we don't get 'persistent | deBG | FPP' to group on. The hash is sufficient
 		let oHashes = {
 			'image': [
-				'75b75217', // SPEC
-				'40e79299', // RFP {"n/a": [ copyTo* ], "per execution | RFP": [ everything else ]}
+				'fa7031f0', // SPEC
+				'279c3488', // RFP {"n/a": [ copyTo* ], "per execution | RFP": [ everything else ]}
 			],
 			'isPoint': [
-				'1daf0335', // SPEC
-				'2e0aae61', // RFP {"persistent | RFP": [ everything ]}
+				'6e626088', // SPEC
+				'3fbd5474', // RFP {"persistent | RFP": [ everything ]}
 			],
 			'solid': [
 				'39205869', // SPEC
