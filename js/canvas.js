@@ -470,15 +470,15 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 			}
 			function getKnown(){
 				let canvas, doc
-				if ('_nowindow' == source) {
+				if ('_createHTMLDocument' == source) {
 					doc = document.implementation.createHTMLDocument('')
-					canvas = doc.createElement('canvas')
-					canvas.width = sizeW; canvas.height = sizeH
+				} else if ('_parseFromString' == source) {
+					doc = (new DOMParser).parseFromString('','application/xhtml+xml') // 'text/html'
 				} else {
 					doc = isDoc ? document : dom.tzpIframe.contentDocument
-					canvas = doc.createElement('canvas')
-					canvas.width = sizeW; canvas.height = sizeH
 				}
+				canvas = doc.createElement('canvas')
+				canvas.width = sizeW; canvas.height = sizeH
 				let ctx = canvas.getContext('2d')
 				// color the background
 				ctx.fillStyle = 'rgba('+ solidPink +')'
@@ -771,14 +771,16 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 			}
 			function getKnown(){
 				let canvas, doc
-				if ('_nowindow' == source) {
-					doc = document.implementation.createHTMLDocument('')
-					canvas = doc.createElement('canvas')
-					canvas.width = sizeW; canvas.height = sizeH
-				} else if ('_offscreen' == source) {
+				if ('_offscreen' == source) {
 					canvas = new OffscreenCanvas(sizeW, sizeH)
 				} else {
-					doc = isDoc ? document : dom.tzpIframe.contentDocument
+					if ('_createHTMLDocument' == source) {
+						doc = document.implementation.createHTMLDocument('')
+					} else if ('_parseFromString' == source) {
+						doc = (new DOMParser).parseFromString('','application/xhtml+xml') // 'text/html'
+					} else {
+						doc = isDoc ? document : dom.tzpIframe.contentDocument
+					}
 					canvas = doc.createElement('canvas')
 					canvas.width = sizeW; canvas.height = sizeH
 				}
@@ -1019,14 +1021,16 @@ const get_canvas_random = (sizeW, sizeH, source ='') => new Promise(resolve => {
 			];
 			function getKnown(type){
 				let canvas, doc
-				if ('_nowindow' == source) {
-					doc = document.implementation.createHTMLDocument('')
-					canvas = doc.createElement('canvas')
-					canvas.width = sizeW; canvas.height = sizeH
-				} else if ('_offscreen' == source) {
+				if ('_offscreen' == source) {
 					canvas = new OffscreenCanvas(sizeW, sizeH)
 				} else {
-					doc = isDoc ? document : dom.tzpIframe.contentDocument
+					if ('_createHTMLDocument' == source) {
+						doc = document.implementation.createHTMLDocument('')
+					} else if ('_parseFromString' == source) {
+						doc = (new DOMParser).parseFromString('','application/xhtml+xml') // 'text/html'
+					} else {
+						doc = isDoc ? document : dom.tzpIframe.contentDocument
+					}
 					canvas = doc.createElement('canvas')
 					canvas.width = sizeW; canvas.height = sizeH
 				}
@@ -1291,19 +1295,22 @@ const outputCanvas = () => new Promise(resolve => {
 	generate()
 	Promise.all([
 		// fixed
+		get_canvas_fixed(sizeW, sizeH, '_createHTMLDocument'),
 		get_canvas_fixed(sizeW, sizeH, '_doc'),
 		get_canvas_fixed(sizeW, sizeH, '_iframe'),
-		get_canvas_fixed(sizeW, sizeH, '_nowindow'),
+		get_canvas_fixed(sizeW, sizeH, '_parseFromString'),
 		// isPoint
+		get_canvas_ispoint(sizeW, sizeH, '_createHTMLDocument'),
 		get_canvas_ispoint(sizeW, sizeH, '_doc'),
 		get_canvas_ispoint(sizeW, sizeH, '_iframe'),
-		get_canvas_ispoint(sizeW, sizeH, '_nowindow'),
 		get_canvas_ispoint(sizeW, sizeH, '_offscreen'),
+		get_canvas_ispoint(sizeW, sizeH, '_parseFromString'),
 		// random
+		get_canvas_random(sizeW, sizeH, '_createHTMLDocument'),
 		get_canvas_random(sizeW, sizeH, '_doc'),
 		get_canvas_random(sizeW, sizeH, '_iframe'),
-		get_canvas_random(sizeW, sizeH, '_nowindow'),
 		get_canvas_random(sizeW, sizeH, '_offscreen'),
+		get_canvas_random(sizeW, sizeH, '_parseFromString'),
 	]).then(function(res){
 		//console.log(res)
 		let newobj = {}, tmpmatch = {}
@@ -1419,12 +1426,12 @@ const outputCanvas = () => new Promise(resolve => {
 			// i.e ATM we don't get 'persistent | deBG | FPP' to group on. The hash is sufficient
 		let oHashes = {
 			'image': [
-				'6a34013a', // SPEC
-				'f715a652', // RFP {"n/a": [ copyTo* ], "per execution | RFP": [ everything else ]}
+				'75b75217', // SPEC
+				'40e79299', // RFP {"n/a": [ copyTo* ], "per execution | RFP": [ everything else ]}
 			],
 			'isPoint': [
-				'2319e960', // SPEC
-				'0d1537cc', // RFP {"persistent | RFP": [ everything ]}
+				'1daf0335', // SPEC
+				'2e0aae61', // RFP {"persistent | RFP": [ everything ]}
 			],
 			'solid': [
 				'39205869', // SPEC
