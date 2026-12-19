@@ -1487,7 +1487,7 @@ function get_timezone_offset(METRIC) {
 	let oData = {}, notation = tz_red
 	let methods = [
 		'timeZone', // intl.DTF
-		'iframe','parseFromString','parseHTMLUnsafe', // last modified, also exslt
+		'createHTMLDocument','iframe','parseFromString','parseHTMLUnsafe', // last modified, also exslt
 		'plainDateISO','plainDateTimeISO','zonedDateTimeISO','plainTimeISO', // temporal
 		// to*string
 		'toDateString','toLocaleString','toLocaleDateString',
@@ -1685,6 +1685,8 @@ function get_timezone_offset(METRIC) {
 					value = (new DOMParser).parseFromString('','text/html').lastModified
 				} else if ('parseHTMLUnsafe' == k) {
 					value = Document.parseHTMLUnsafe('').lastModified
+				} else if ('createHTMLDocument' == k) {
+					value = document.implementation.createHTMLDocument('').lastModified
 		// temporal
 				} else if ('plainDateISO' == k) {
 					value = Temporal.Now.plainDateISO().toString()
