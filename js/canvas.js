@@ -1528,10 +1528,12 @@ const outputCanvas = () => new Promise(resolve => {
 				delete tmpmatch[h]
 			}
 		}
-		let counter = 0
+		let counter = 1
 		for (const h of Object.keys(tmpmatch).sort()) {
-			if (h !== zNA && h !== zErr && !h.includes('per')) { // swap tmp key for incremental "hash"
-				tmpmatch['hash'+ counter] = tmpmatch[h]; counter++
+			if (h !== zNA && h !== zErr && !h.includes('per')) {
+				// swap tmp key for incremental "hash" | use 2 digits
+				let suffix = (counter +'').padStart(2,'0')
+				tmpmatch['hash'+ suffix] = tmpmatch[h]; counter++
 				delete tmpmatch[h]
 			}
 		}
@@ -1543,7 +1545,7 @@ const outputCanvas = () => new Promise(resolve => {
 			// FPP doesn't need special handling, as it only affects to* where we use the hash if persistent
 			// i.e ATM we don't get 'persistent | deBG | FPP' to group on. The hash is sufficient
 		let oHashes = [
-			'461b46a3', // SPEC
+			'99f562e5', // SPEC
 			'dd29ccba', // RFP {"n/a": [ copyTo* ], "per execution | RFP": [ everything else ], "persistent | RFP": [ isPoint* ]}
 		]
 		let METRIC = 'canvas_consistency', hash = mini(oMatches)
