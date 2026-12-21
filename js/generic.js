@@ -3206,10 +3206,12 @@ function countJS(item) {
 					dom.metricsConsole.classList.add('hidden')
 				}
 				window.addEventListener('message', (event) => {
-					if (event.data?.type === 'dataURI') {
-						isDataURI = event.data.data
-						//console.log(isDataURI)
-					}
+					try {
+						if (event.data.type === 'dataURI') {
+							isDataURI = event.data.data
+							//console.log(isDataURI)
+						}
+					} catch(e) {}
 				})
 				Promise.all([
 					get_isFontDelay(), // determine if we need to delay BB for font.vis and async font fallback
