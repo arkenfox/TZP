@@ -834,11 +834,13 @@
 			<div class="btn-right"><span class="c" id="canvas_data"></span><span class="c" id="canvas_png"></span></div>
 		</td></tr>
 		<tr><td>consistency</td><td class="c mono" id="canvas_consistency"></tr>
-		<!--copyto-->
-		<tr><td><span class="s99">[ R ]</span> &nbsp; copyTo</td><td class="mono border-top">
-			<span class="c spaces" id="canvas_copyTo"></span>
+		<!--convertToBlob-->
+		<tr><td>convertToBlob</td><td class="mono border-top">
+			<span class="c spaces" id="canvas_convertToBlob"></span> <span class="c" id="canvas_convertToBlob_note"></span>
 			<div class="btn-right s99">image<span id="labelKI" class="btn btnright" onClick="togglerows('KI','btn')">[+]</span></div>
 			</td></tr>
+		<!--copyto-->
+		<tr><td><span class="s99">[ R ]</span> &nbsp; copyTo</td><td class="c mono" id="canvas_copyTo"></td></tr>
 		<tr class="togKI"><td>createHTMLDocument</td><td class="mono">
 			<span class="c" id="canvas_copyTo_createHTMLDocument"></span>
 			<span class="c" id="canvas_copyTo_createHTMLDocument_note"></span>
@@ -899,7 +901,7 @@
 		<!--isPointInPath-->
 		<tr><td>isPointInPath</td><td class="mono border-top">
 			<span class="c" id="canvas_isPointInPath"></span>
-			<div class="btn-right s99">isPoint<span id="labelKI" class="btn btnright" onClick="togglerows('KP','btn')">[+]</span></div>
+			<div class="btn-right s99">isPoint<span id="labelKP" class="btn btnright" onClick="togglerows('KP','btn')">[+]</span></div>
 			</td></tr>
 		<tr class="togKP"><td>createHTMLDocument</td><td class="mono">
 			<span class="c" id="canvas_isPointInPath_createHTMLDocument"></span> <span class="c" id="canvas_isPointInPath_createHTMLDocument_note"></span></td></tr>
@@ -928,9 +930,11 @@
 		<tr class="togKP"><td>parseHTMLUnsafe</td><td class="mono">
 			<span class="c" id="canvas_isPointInStroke_parseHTMLUnsafe"></span> <span class="c" id="canvas_isPointInStroke_parseHTMLUnsafe_note"></span></td></tr>
 		<!--solid-->
-		<tr><td><span class="s99">[ R ]</span> &nbsp; copyTo</td><td class="mono border-top">
-			<span class="c spaces" id="canvas_copyTo_solid"></span> <span class="c" id="canvas_copyTo_solid_note"></span>
+		<tr><td>convertToBlob</td><td class="mono border-top">
+			<span class="c spaces" id="canvas_convertToBlob_solid"></span> <span class="c" id="canvas_convertToBlob_solid_note"></span>
 			<div class="btn-right s99">solid</div></td></tr>
+		<tr><td><span class="s99">[ R ]</span> &nbsp; copyTo</td><td class="mono">
+			<span class="c spaces" id="canvas_copyTo_solid"></span> <span class="c" id="canvas_copyTo_solid_note"></span></td></tr>
 		<tr><td><span class="s99">[ R ]</span> &nbsp; getImageData</td><td class="mono">
 			<span class="c" id="canvas_getImageData_solid"></span> <span class="c" id="canvas_getImageData_solid_note"></span></td></tr>
 		<tr><td>toBlob</td><td class="mono">
