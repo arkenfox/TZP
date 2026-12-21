@@ -2498,7 +2498,10 @@ const get_l10n_reporting_messages = (METRIC) => new Promise(resolve => {
 					msg = msg.replace('https://developer.mozilla.org/docs/Web/API/Element/releasePointerCapture','').trim()
 					// exclude items that may or may not appear due to prefs
 						// FF154+ 2046720 XSLT and Components shim
-					if (!msg.includes('XSLT') && !msg.includes('Components')) {aSet.add(msg)}
+					// also exclude new stuff accrued during a full run e.g. offscreencanvas in canvas section
+					let isAdd = true
+					if (msg.includes('XSLT') || msg.includes('Components') || msg.includes('toBlob')) {isAdd = false}
+					if (isAdd) {aSet.add(msg)}
 					if (max == aSet.size) {break} // reruns accrue messages so break
 				}
 				data = Array.from(aSet).sort()
