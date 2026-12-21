@@ -710,16 +710,21 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 			let hash, data ='', notation = (isSingleTest ? rfp_red : silent_rfp_red), notationExtra = ''
 			if (undefined !== oErrors[k]) {
 				hash = oErrors[k]; data = zErr
-				// cleanup unsupported
-				if (zNA == hash) {data = ''}
-				oRaw[k] = hash
-				oRaw[k +'_match'] = zNA == hash ? hash : data
-				let display = zNA == hash ? hash : log_error(9, metric, hash)
-				addDisplay(9, metric, display,'', notation)
-				if (isSingleTest) {
-					addData(9, metric, (zNA == hash ? hash : data))
+				// offscreen toBlob is deprecated
+				if ('toBlob_offscreen' == k && 'TypeError: context.canvas.toBlob is not a function' == hash) {
+					addDisplay(9, metric, zSKIP)
 				} else {
-					oCanvasInfo.summary[summarymetric][k] = {'health': notation, 'result': (zNA == hash ? hash : data)}
+					// cleanup unsupported
+					if (zNA == hash) {data = ''}
+					oRaw[k] = hash
+					oRaw[k +'_match'] = zNA == hash ? hash : data
+					let display = zNA == hash ? hash : log_error(9, metric, hash)
+					addDisplay(9, metric, display,'', notation)
+					if (isSingleTest) {
+						addData(9, metric, (zNA == hash ? hash : data))
+					} else {
+						oCanvasInfo.summary[summarymetric][k] = {'health': notation, 'result': (zNA == hash ? hash : data)}
+					}
 				}
 			} else {
 				// ToDo: we need a better way to distinguish
@@ -1556,3 +1561,4 @@ const outputCanvas = () => new Promise(resolve => {
 })
 
 countJS(9)
+
