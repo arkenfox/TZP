@@ -330,10 +330,10 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 
 			let outputs = [
 				{
-					name: 'convertToBlob',
+					name: 'convertToBlob_doc', // use _doc for parsing results
 					value: function(){
 						return new Promise(async function(resolve, reject){
-							const METRIC = 'convertToBlob'
+							const METRIC = 'convertToBlob_doc'
 							if (!isOffscreen) {resolve(zSKIP)} else {
 								// don't retest on errors
 								if (undefined !== oErrors[METRIC]) {resolve(zErr)}
@@ -653,7 +653,7 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 
 	let aData = ['toBlob'+ source]
 	if (isOffscreen) {
-		aData.push('convertToBlob','convertToBlob_solid')
+		aData.push('convertToBlob_doc','convertToBlob_solid')
 	} else {
 		aData.push('toDataURL'+ source)
 		if (isDoc) {aData.push('toBlob_solid','toDataURL_solid')}
@@ -702,9 +702,9 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 		}
 
 		for (const k of Object.keys(oData)) {
-			let isSingleTest = k.includes('_solid') || k.includes('convertToBlob')
+			let isSingleTest = k.includes('_solid')
 			let metric = 'canvas_'+ k
-			let summarymetric = k.includes('Blob') ? 'toBlob' : 'toDataURL'
+			let summarymetric = k.includes('Blob') ? (k.includes('convert') ? 'convertToBlob' : 'toBlob') : 'toDataURL'
 
 			// if an error,. report that, else compare the two runs etc
 			let hash, data ='', notation = (isSingleTest ? rfp_red : silent_rfp_red), notationExtra = ''
@@ -1397,6 +1397,7 @@ const outputCanvas = () => new Promise(resolve => {
 			'pixelcount': pixelcount,
 			'png': [], // data per section run
 			'summary': {
+				'convertToBlob': {},
 				'copyTo': {},
 				'getImageData': {},
 				'isPointInPath': {},
@@ -1468,9 +1469,6 @@ const outputCanvas = () => new Promise(resolve => {
 			addDisplay(9, 'canvas_png', addButton(9,'canvas_png','PNG'))
 		}
 		// summaries
-		let oHealth = {
-			'getImageData': 'per execution | RFP',
-		}
 		for (const k of Object.keys(oCanvasInfo.summary)) {
 			let metric = 'canvas_'+ k
 			let fpdata = {}, setRes = new Set(), countSuccess = 0, notation ='', value
