@@ -330,6 +330,94 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 
 			let outputs = [
 				{
+					name: 'convertToBlob',
+					value: function(){
+						return new Promise(async function(resolve, reject){
+							const METRIC = 'convertToBlob'
+							if (!isOffscreen) {resolve(zSKIP)} else {
+								// don't retest on errors
+								if (undefined !== oErrors[METRIC]) {resolve(zErr)}
+								try {
+									var timeout0 = window.setTimeout(function(){
+										oErrors[METRIC] = zErrTime
+										resolve(zErrTime)
+									}, 750)
+									if (!runTE) {
+										let context = (undefined == isContext ? getKnown() : isContext)
+										var reader = new FileReader()
+										reader.onload = function(){
+											let value = reader.result
+											if (runST) {value =''}
+											let typeCheck = typeFn(value)
+											if ('string' === typeCheck ) {
+												oData[METRIC][testNo] = value
+												resolve('success')
+											} else {
+												oErrors[METRIC] = zErrType + typeCheck
+												resolve(zErr)
+											}
+										}
+										reader.onerror = function(){
+											oErrors[METRIC] = zErr +' undefined [.onerror]'
+											reject(zErr)
+										}
+										const blob = await context.canvas.convertToBlob()
+										window.clearTimeout(timeout0)
+										reader.readAsDataURL(blob)
+									}
+								} catch(e) {
+									oErrors[METRIC] = e+''
+									resolve(zErr)
+								}
+							}
+						})
+					}
+				},
+				{
+					name: 'convertToBlob_solid',
+					value: function(){
+						return new Promise(async function(resolve, reject){
+							const METRIC = 'convertToBlob_solid'
+							if (!isOffscreen) {resolve(zSKIP)} else {
+								// don't retest on errors
+								if (undefined !== oErrors[METRIC]) {resolve(zErr)}
+								try {
+									var timeout0 = window.setTimeout(function(){
+										oErrors[METRIC] = zErrTime
+										resolve(zErrTime)
+									}, 750)
+									if (!runTE) {
+										let context = (undefined == isContextSolid ? getKnownSolid() : isContextSolid)
+										var reader = new FileReader()
+										reader.onload = function(){
+											let value = reader.result
+											if (runST) {value =''}
+											let typeCheck = typeFn(value)
+											if ('string' === typeCheck ) {
+												oData[METRIC][testNo] = value
+												resolve('success')
+											} else {
+												oErrors[METRIC] = zErrType + typeCheck
+												resolve(zErr)
+											}
+										}
+										reader.onerror = function(){
+											oErrors[METRIC] = zErr +' undefined [.onerror]'
+											reject(zErr)
+										}
+										const blob = await context.canvas.convertToBlob()
+										window.clearTimeout(timeout0)
+										reader.readAsDataURL(blob)
+									}
+								} catch(e) {
+									oErrors[METRIC] = e+''
+									resolve(zErr)
+								}
+							}
+						})
+					}
+				},
+				{
 					name: 'toBlob'+ source,
 					value: function(){
 						return new Promise(async function(resolve, reject){
@@ -337,7 +425,7 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 							// don't retest on errors
 							if (undefined !== oErrors[METRIC]) {resolve(zErr)}
 							try {
-								var timeout = window.setTimeout(function(){
+								var timeout2 = window.setTimeout(function(){
 									oErrors[METRIC] = zErrTime
 									resolve(zErrTime)
 								}, 750)
@@ -360,13 +448,13 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 										oErrors[METRIC] = zErr +' undefined [.onerror]'
 										reject(zErr)
 									}
-									if ('_offscreen' == source) {
+									if (isOffscreen) {
 										const blob = await context.canvas.toBlob()
-										window.clearTimeout(timeout)
+										window.clearTimeout(timeout2)
 										reader.readAsDataURL(blob)
 									} else {
 										context.canvas.toBlob(function(blob){
-											window.clearTimeout(timeout)
+											window.clearTimeout(timeout2)
 											reader.readAsDataURL(blob)
 										})
 									}
@@ -389,14 +477,14 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 							try {
 								// we don't need multiple solid tests
 								if (!isDoc) {throw zSKIP}
-								var timeout = window.setTimeout(function(){
+								var timeout3 = window.setTimeout(function(){
 									oErrors[METRIC] = zErrTime
 									resolve(zErrTime)
 								}, 750)
 								if (!runTE) {
 									let context = (undefined == isContextSolid ? getKnownSolid() : isContextSolid)
 									context.canvas.toBlob(function(blob){
-										window.clearTimeout(timeout)
+										window.clearTimeout(timeout3)
 										var reader = new FileReader()
 										reader.onload = function(){
 											let value = reader.result
@@ -432,8 +520,8 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 					name: 'toDataURL'+ source,
 					value: function(){
 						let METRIC = 'toDataURL'+ source
+						if (isOffscreen) {return zSKIP} // no such thing as OffscreenCanvas.toDataURL
 						// don't retest on errors
-						if ('_offscreen' == source) {return zSKIP}
 						if (undefined !== oErrors[METRIC]) {return zErr}
 						try {
 							let context = (undefined == isContext ? getKnown() : isContext)
@@ -472,17 +560,9 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 					}
 				},
 			];
-			function isSupported(output){
-				let supported = undefined !== window[property]
-				if (supported) {
-					let key = output.name.includes('toBlob') ? 'toBlob' : 'toDataURL'
-					supported = !!window.HTMLCanvasElement.prototype[key]
-				}
-				return supported
-			}
 			function getKnown(){
 				let canvas, doc
-				if ('_offscreen' == source) {
+				if (isOffscreen) {
 					canvas = new OffscreenCanvas(sizeW, sizeH)
 				} else {
 					if ('_createHTMLDocument' == source) {
@@ -523,8 +603,12 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 				return isContext
 			}
 			function getKnownSolid(){
-				let canvas = document.createElement('canvas')
-				canvas.width = sizeW; canvas.height = sizeH
+				let canvas
+				if (isOffscreen) {canvas = new OffscreenCanvas(sizeW, sizeH)
+				} else {
+					canvas = document.createElement('canvas')
+					canvas.width = sizeW; canvas.height = sizeH
+				}
 				let ctx = canvas.getContext('2d')
 				ctx.fillStyle = 'rgba('+ solidPink +')'
 				ctx.fillRect(0, 0, sizeW, sizeH)
@@ -532,7 +616,14 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 				isContextSolid = ctx
 				return isContextSolid
 			}
-
+			function isSupported(output){
+				let supported = undefined !== window[property]
+				if (supported) {
+					let key = output.name.includes('toBlob') ? 'toBlob' : 'toDataURL'
+					supported = !!window.HTMLCanvasElement.prototype[key]
+				}
+				return supported
+			}
 			var finished = Promise.all(outputs.map(function(output){
 				return new Promise(function(resolve, reject){
 					var displayValue
@@ -557,12 +648,19 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 
 	let solidPink = '224,33,138,255' // go Barbie!
 	let oData = {}, oErrors = {}
-	let aData = ['toBlob'+ source]
-	if ('_offscreen' !== source) {aData.push('toDataURL'+ source)}
 	let isDoc = '_doc' == source
-	if (isDoc) {aData.push('toBlob_solid','toDataURL_solid'); aData.sort()}
+	let isOffscreen = '_offscreen' == source
+
+	let aData = ['toBlob'+ source]
+	if (isOffscreen) {
+		aData.push('convertToBlob','convertToBlob_solid')
+	} else {
+		aData.push('toDataURL'+ source)
+		if (isDoc) {aData.push('toBlob_solid','toDataURL_solid')}
+	}
+	aData.sort()
 	aData.forEach(function(item){oData[item] = {}})
-	let property = '_offscreen' == source ? 'OffscreenCanvasRenderingContext2D' : 'CanvasRenderingContext2D'
+	let property = isOffscreen ? 'OffscreenCanvasRenderingContext2D' : 'CanvasRenderingContext2D'
 
 	Promise.all([
 		known.createHashes(0, source),
@@ -604,12 +702,12 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 		}
 
 		for (const k of Object.keys(oData)) {
-			let isSolidTest = k.includes('_solid')
+			let isSingleTest = k.includes('_solid') || k.includes('convertToBlob')
 			let metric = 'canvas_'+ k
 			let summarymetric = k.includes('Blob') ? 'toBlob' : 'toDataURL'
 
 			// if an error,. report that, else compare the two runs etc
-			let hash, data ='', notation = (isSolidTest ? rfp_red : silent_rfp_red), notationExtra = ''
+			let hash, data ='', notation = (isSingleTest ? rfp_red : silent_rfp_red), notationExtra = ''
 			if (undefined !== oErrors[k]) {
 				hash = oErrors[k]; data = zErr
 				// cleanup unsupported
@@ -618,7 +716,7 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 				oRaw[k +'_match'] = zNA == hash ? hash : data
 				let display = zNA == hash ? hash : log_error(9, metric, hash)
 				addDisplay(9, metric, display,'', notation)
-				if (isSolidTest) {
+				if (isSingleTest) {
 					addData(9, metric, (zNA == hash ? hash : data))
 				} else {
 					oCanvasInfo.summary[summarymetric][k] = {'health': notation, 'result': (zNA == hash ? hash : data)}
@@ -685,7 +783,7 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 						if (isFPPFallback && isChunk) {
 							if (isGecko && !isProxy && oIDAT[lookup].includes(IDAThash)) {
 								// underlying data not changed, has chunks, !isProxy
-								notation = (isSolidTest ? fpp_green : silent_fpp_green)
+								notation = (isSingleTest ? fpp_green : silent_fpp_green)
 								data += ' | FPP'
 							}
 						}
@@ -699,14 +797,14 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 					notationExtra = '[per execution'+ (isChunk ? ' | deBG' : '') +']'
 					let isRFP = check(oData[k][1])
 					if (isRFP) {
-						notation = isSolidTest ? rfp_green : silent_rfp_green
+						notation = isSingleTest ? rfp_green : silent_rfp_green
 						data += ' | RFP'
 					} else {
-						notation = isSolidTest ? rfp_red : silent_rfp_red
+						notation = isSingleTest ? rfp_red : silent_rfp_red
 					}
 				}
 				addDisplay(9, metric +'_note', s99 + notationExtra + sc)
-				if (isSolidTest) {
+				if (isSingleTest) {
 					addBoth(9, metric, hash,'', notation, data)
 				} else {
 					addDisplay(9, metric, hash,'', notation)
@@ -1145,13 +1243,13 @@ const get_canvas_random = (sizeW, sizeH, source ='') => new Promise(resolve => {
 
 		for (const k of Object.keys(oData)) {
 			oCanvasInfo['rnd_results'][k] = oData[k]
-			let isSolidTest = k.includes('_solid')
+			let isSingleTest = k.includes('_solid')
 			let metric = 'canvas_'+ k
 			let isGetImage = k.includes('get')
 			let summarymetric = isGetImage ? 'getImageData' : 'copyTo'
 
 			// if an error, report that, else compare the two runs etc
-			let hash, data ='', notation = (isSolidTest ? rfp_red : silent_rfp_red), notationExtra = ''
+			let hash, data ='', notation = (isSingleTest ? rfp_red : silent_rfp_red), notationExtra = ''
 			if (undefined !== oErrors[k]) {
 				hash = oErrors[k]; data = zErr
 				// cleanup unsupported
@@ -1160,7 +1258,7 @@ const get_canvas_random = (sizeW, sizeH, source ='') => new Promise(resolve => {
 					if (!isGetImage) {
 						// copyTo RFP notation: reason for unsupported can't be e.g. offscreen canvas
 						if (undefined !== window[property]) {
-							notation = (isSolidTest ? rfp_green : silent_rfp_green)
+							notation = (isSingleTest ? rfp_green : silent_rfp_green)
 						}
 					}
 				}
@@ -1168,7 +1266,7 @@ const get_canvas_random = (sizeW, sizeH, source ='') => new Promise(resolve => {
 				oRaw[k +'_match'] = zNA == hash ? hash : data
 				let display = zNA == hash ? hash : log_error(9, metric, hash)
 				addDisplay(9, metric, display,'', notation)
-				if (isSolidTest) {
+				if (isSingleTest) {
 					addData(9, metric, (zNA == hash ? hash : data))
 				} else {
 					oCanvasInfo.summary[summarymetric][k] = {'health': notation, 'result': (zNA == hash ? hash : data)}
@@ -1196,13 +1294,13 @@ const get_canvas_random = (sizeW, sizeH, source ='') => new Promise(resolve => {
 						notationExtra = ' [per execution]'
 						if (isGetImage) {
 							if (isRFP && !isProxy) { // getImageData meets rfp stats, no lies
-								notation = (isSolidTest ? rfp_green : silent_rfp_green)
+								notation = (isSingleTest ? rfp_green : silent_rfp_green)
 							}
 						}
 					}
 					data = isPersistent ? 'persistent' : 'per execution'
 					notationExtra += ' '+ oCheck.notation
-					let notationCheck = (isSolidTest ? rfp_green : silent_rfp_green)
+					let notationCheck = (isSingleTest ? rfp_green : silent_rfp_green)
 					if (isGetImage && isGecko && notationCheck == notation) {
 						// getImageData RFP doesn't need oCheck.fp e.g. rgba | pixel % high | chaotic movement
 						data += ' | RFP' 
@@ -1211,7 +1309,7 @@ const get_canvas_random = (sizeW, sizeH, source ='') => new Promise(resolve => {
 					}
 					addDisplay(9, metric +'_note', s99 + notationExtra + sc)
 				}
-				if (isSolidTest) {
+				if (isSingleTest) {
 					addBoth(9, metric, hash,'', notation, data)
 				} else {
 					addDisplay(9, metric, hash,'', notation)
@@ -1441,8 +1539,8 @@ const outputCanvas = () => new Promise(resolve => {
 			// FPP doesn't need special handling, as it only affects to* where we use the hash if persistent
 			// i.e ATM we don't get 'persistent | deBG | FPP' to group on. The hash is sufficient
 		let oHashes = [
-			'5297b7a7', // SPEC
-			'f17847a8', // RFP {"n/a": [ copyTo* ], "per execution | RFP": [ everything else ], "persistent | RFP": [ isPoint* ]}
+			'461b46a3', // SPEC
+			'dd29ccba', // RFP {"n/a": [ copyTo* ], "per execution | RFP": [ everything else ], "persistent | RFP": [ isPoint* ]}
 		]
 		let METRIC = 'canvas_consistency', hash = mini(oMatches)
 		if (isSmart) {
