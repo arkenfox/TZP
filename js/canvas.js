@@ -472,9 +472,12 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 					}
 				},
 			];
-			function isSupported(){
+			function isSupported(output){
 				let supported = undefined !== window[property]
-				if (supported) {supported = !!window.HTMLCanvasElement.prototype['toBlob']} 
+				if (supported) {
+					let key = output.name.includes('toBlob') ? 'toBlob' : 'toDataURL'
+					supported = !!window.HTMLCanvasElement.prototype[key]
+				}
 				return supported
 			}
 			function getKnown(){
@@ -533,15 +536,11 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 			var finished = Promise.all(outputs.map(function(output){
 				return new Promise(function(resolve, reject){
 					var displayValue
-					try {
-						var supported = isSupported()
-						if (supported){
-							displayValue = output.value()
-						} else {
-							oErrors[output.name] = zErr; displayValue = zErr
-						}
-					} catch(e) {
-						oErrors[output.name] = e+''; displayValue = zErr
+					var supported = isSupported(output)
+					if (supported){
+						displayValue = output.value()
+					} else {
+						oErrors[output.name] = zNA; displayValue = zNA
 					}
 					Promise.resolve(displayValue).then(function(displayValue){
 						output.displayValue = displayValue
