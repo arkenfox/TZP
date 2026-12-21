@@ -330,10 +330,10 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 
 			let outputs = [
 				{
-					name: 'convertToBlob_doc', // use _doc for parsing results
+					name: 'convertToBlob_offscreen',
 					value: function(){
 						return new Promise(async function(resolve, reject){
-							const METRIC = 'convertToBlob_doc'
+							const METRIC = 'convertToBlob_offscreen'
 							if (!isOffscreen) {resolve(zSKIP)} else {
 								// don't retest on errors
 								if (undefined !== oErrors[METRIC]) {resolve(zErr)}
@@ -653,7 +653,7 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 
 	let aData = ['toBlob'+ source]
 	if (isOffscreen) {
-		aData.push('convertToBlob_doc','convertToBlob_solid')
+		aData.push('convertToBlob'+ source,'convertToBlob_solid')
 	} else {
 		aData.push('toDataURL'+ source)
 		if (isDoc) {aData.push('toBlob_solid','toDataURL_solid')}
@@ -1455,6 +1455,7 @@ const outputCanvas = () => new Promise(resolve => {
 					if (undefined == tmpmatch[value]) {tmpmatch[value] = []}
 					let key = k.replace('_match','')
 					key = key.replace('_doc','')
+					if ('convertToBlob_offscreen' == key) {key = 'convertToBlob'}
 					tmpmatch[value].push(key)
 				}
 			}
@@ -1561,4 +1562,3 @@ const outputCanvas = () => new Promise(resolve => {
 })
 
 countJS(9)
-
