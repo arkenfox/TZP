@@ -1348,13 +1348,10 @@ const outputCanvas = () => new Promise(resolve => {
 				} else {
 					// group results
 					let value = obj[k]
-					let target = k.includes('solid') ? 'solid' : (k.includes('Point') ? 'isPoint' : 'image')
-					if (undefined == tmpmatch[target]) {tmpmatch[target] = {}}
-					if (undefined == tmpmatch[target][value]) {tmpmatch[target][value] = []}
+					if (undefined == tmpmatch[value]) {tmpmatch[value] = []}
 					let key = k.replace('_match','')
 					key = key.replace('_doc','')
-					key = key.replace('_solid','')
-					tmpmatch[target][value].push(key)
+					tmpmatch[value].push(key)
 				}
 			}
 		})
@@ -1376,7 +1373,6 @@ const outputCanvas = () => new Promise(resolve => {
 		let oHealth = {
 			'getImageData': 'per execution | RFP',
 		}
-
 		for (const k of Object.keys(oCanvasInfo.summary)) {
 			let metric = 'canvas_'+ k
 			let fpdata = {}, setRes = new Set(), countSuccess = 0, notation ='', value
@@ -1419,63 +1415,45 @@ const outputCanvas = () => new Promise(resolve => {
 			// persistent tampered items lack FP info to draw this distinction
 			// and besides, it's a good health check
 		// in order: error, hash0, hash1, n/a | hash0, hash1 in order of first array item
-		for (const t of Object.keys(tmpmatch)) { // each type
-			let counter = 0
-			for (const h of Object.keys(tmpmatch[t])) { // each hash
-				tmpmatch[t][h].sort() // sort array
-				// group hashes: ignore zNA/zErr and anything tampered will have "per" in it
-					// e.g. persistent, per execution: nesides a hash can't have the letter p
-				if (h !== zNA && h !== zErr && !h.includes('per')) {
-					// swap hash for the first item so we can sort
-					let key = tmpmatch[t][h][0]
-					tmpmatch[t][key] = tmpmatch[t][h]
-					delete tmpmatch[t][h]
-				}
+		for (const h of Object.keys(tmpmatch)) { // each hash
+			tmpmatch[h].sort() // sort array
+			// group hashes: ignore zNA/zErr and anything tampered will have "per" in it
+				// e.g. persistent, per execution: nesides a hash can't have the letter p
+			if (h !== zNA && h !== zErr && !h.includes('per')) {
+				// swap hash for the first item so we can sort
+				let key = tmpmatch[h][0]
+				tmpmatch[key] = tmpmatch[h]
+				delete tmpmatch[h]
 			}
-			for (const h of Object.keys(tmpmatch[t]).sort()) {
-				if (h !== zNA && h !== zErr && !h.includes('per')) { // swap tmp key for incremental "hash"
-					tmpmatch[t]['hash'+ counter] = tmpmatch[t][h]; counter++
-					delete tmpmatch[t][h]
-				}
+		}
+		let counter = 0
+		for (const h of Object.keys(tmpmatch).sort()) {
+			if (h !== zNA && h !== zErr && !h.includes('per')) { // swap tmp key for incremental "hash"
+				tmpmatch['hash'+ counter] = tmpmatch[h]; counter++
+				delete tmpmatch[h]
 			}
 		}
 		// sort into a final object
 		let oMatches = {}
-		for (const t of Object.keys(tmpmatch)) {
-			oMatches[t] = {}
-			for (const h of Object.keys(tmpmatch[t]).sort()) {oMatches[t][h] = tmpmatch[t][h]}
-		}
+		for (const h of Object.keys(tmpmatch).sort()) {oMatches[h] = tmpmatch[h]}
+
 		// health hashes
 			// FPP doesn't need special handling, as it only affects to* where we use the hash if persistent
 			// i.e ATM we don't get 'persistent | deBG | FPP' to group on. The hash is sufficient
-		let oHashes = {
-			'image': [
-				'cd4197e4', // SPEC
-				'24599e4c', // RFP {"n/a": [ copyTo* ], "per execution | RFP": [ everything else ]}
-			],
-			'isPoint': [
-				'6e626088', // SPEC
-				'3fbd5474', // RFP {"persistent | RFP": [ everything ]}
-			],
-			'solid': [
-				'39205869', // SPEC
-				'a6f4afa7', // RFP {"n/a": ["copyTo"], "per execution | RFP": [ everything else ]}
-			]
-		}
-		for (const type of Object.keys(oHashes)) {
-			let METRIC = 'canvas_consistency', hash = mini(oMatches[type])
-			if ('image' !== type) {METRIC += '_' + type}
-			if (isSmart) {
-				let isCanvasMatch = oHashes[type].includes(hash)
-				// make the notification clickable
-				//sDetail[isScope][METRIC] = oMatches[type]
-				let btncolor = isCanvasMatch ? 'good' : 'bad'
-				let btnsymbol = isCanvasMatch ? tick : cross
-				let notation = addButton(btncolor, METRIC, "<span class='health'>"+ btnsymbol +"</span>")
-				addBoth(9, METRIC, hash, '', notation, oMatches[type])
-			} else {
-				addBoth(9, METRIC, hash, addButton(9, METRIC),'', oMatches[type])
-			}
+		let oHashes = [
+			'5297b7a7', // SPEC
+			'f17847a8', // RFP {"n/a": [ copyTo* ], "per execution | RFP": [ everything else ], "persistent | RFP": [ isPoint* ]}
+		]
+		let METRIC = 'canvas_consistency', hash = mini(oMatches)
+		if (isSmart) {
+			let isCanvasMatch = oHashes.includes(hash)
+			// make the notification clickable
+			let btncolor = isCanvasMatch ? 'good' : 'bad'
+			let btnsymbol = isCanvasMatch ? tick : cross
+			let notation = addButton(btncolor, METRIC, "<span class='health'>"+ btnsymbol +"</span>")
+			addBoth(9, METRIC, hash, '', notation, oMatches)
+		} else {
+			addBoth(9, METRIC, hash, addButton(9, METRIC),'', oMatches)
 		}
 		return resolve()
 	})
