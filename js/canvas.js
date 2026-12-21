@@ -175,7 +175,7 @@ function check_canvas_info(dataname, testNo, hash) {
 	return oCanvasInfo.cache.info[hash]
 }
 
-function check_png_info(dataURL) {
+function check_png_info(dataURL, metric) {
 	try {
 		// https://stackoverflow.com/a/37997175
 		var PNG = {
@@ -301,7 +301,7 @@ function check_png_info(dataURL) {
 		var pngData = PNG.parse();
 		return (pngData)
 	} catch(e) {
-		log_alert(9, 'canvas_info', e+'')
+		log_alert(9, 'canvas_info_'+ metric, e+'')
 		return zErr
 	}
 }
@@ -327,11 +327,12 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 		createHashes: function(testNo, source = ''){
 			let isContext
 			let isContextSolid
+
 			let outputs = [
 				{
 					name: 'toBlob'+ source,
 					value: function(){
-						return new Promise(function(resolve, reject){
+						return new Promise(async function(resolve, reject){
 							const METRIC = 'toBlob'+ source
 							// don't retest on errors
 							if (undefined !== oErrors[METRIC]) {resolve(zErr)}
@@ -342,27 +343,33 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 								}, 750)
 								if (!runTE) {
 									let context = (undefined == isContext ? getKnown() : isContext)
-									context.canvas.toBlob(function(blob){
+									var reader = new FileReader()
+									reader.onload = function(){
+										let value = reader.result
+										if (runST) {value =''}
+										let typeCheck = typeFn(value)
+										if ('string' === typeCheck ) {
+											oData[METRIC][testNo] = value
+											resolve('success')
+										} else {
+											oErrors[METRIC] = zErrType + typeCheck
+											resolve(zErr)
+										}
+									}
+									reader.onerror = function(){
+										oErrors[METRIC] = zErr +' undefined [.onerror]'
+										reject(zErr)
+									}
+									if ('_offscreen' == source) {
+										const blob = await context.canvas.toBlob()
 										window.clearTimeout(timeout)
-										var reader = new FileReader()
-										reader.onload = function(){
-											let value = reader.result
-											if (runST) {value =''}
-											let typeCheck = typeFn(value)
-											if ('string' === typeCheck ) {
-												oData[METRIC][testNo] = value
-												resolve('success')
-											} else {
-												oErrors[METRIC] = zErrType + typeCheck
-												resolve(zErr)
-											}
-										}
-										reader.onerror = function(){
-											oErrors[METRIC] = zErr +' undefined [.onerror]'
-											reject(zErr)
-										}
 										reader.readAsDataURL(blob)
-									})
+									} else {
+										context.canvas.toBlob(function(blob){
+											window.clearTimeout(timeout)
+											reader.readAsDataURL(blob)
+										})
+									}
 								}
 							} catch(e) {
 								oErrors[METRIC] = e+''
@@ -426,6 +433,7 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 					value: function(){
 						let METRIC = 'toDataURL'+ source
 						// don't retest on errors
+						if ('_offscreen' == source) {return zSKIP}
 						if (undefined !== oErrors[METRIC]) {return zErr}
 						try {
 							let context = (undefined == isContext ? getKnown() : isContext)
@@ -464,23 +472,28 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 					}
 				},
 			];
-			function isSupported(output){
-				let key = output.name.includes('toBlob') ? 'toBlob' : 'toDataURL'
-				return !!(output.class? output.class: window.HTMLCanvasElement).prototype[key]
+			function isSupported(){
+				let supported = undefined !== window[property]
+				if (supported) {supported = !!window.HTMLCanvasElement.prototype['toBlob']} 
+				return supported
 			}
 			function getKnown(){
 				let canvas, doc
-				if ('_createHTMLDocument' == source) {
-					doc = document.implementation.createHTMLDocument('')
-				} else if ('_parseFromString' == source) {
-					doc = (new DOMParser).parseFromString('','application/xhtml+xml') // 'text/html'
-				} else if ('_parseHTMLUnsafe' == source) {
-					doc = Document.parseHTMLUnsafe('')
+				if ('_offscreen' == source) {
+					canvas = new OffscreenCanvas(sizeW, sizeH)
 				} else {
-					doc = isDoc ? document : dom.tzpIframe.contentDocument
+					if ('_createHTMLDocument' == source) {
+						doc = document.implementation.createHTMLDocument('')
+					} else if ('_parseFromString' == source) {
+						doc = (new DOMParser).parseFromString('','application/xhtml+xml') // 'text/html'
+					} else if ('_parseHTMLUnsafe' == source) {
+						doc = Document.parseHTMLUnsafe('')
+					} else {
+						doc = isDoc ? document : dom.tzpIframe.contentDocument
+					}
+					canvas = doc.createElement('canvas')
+					canvas.width = sizeW; canvas.height = sizeH
 				}
-				canvas = doc.createElement('canvas')
-				canvas.width = sizeW; canvas.height = sizeH
 				let ctx = canvas.getContext('2d')
 				// color the background
 				ctx.fillStyle = 'rgba('+ solidPink +')'
@@ -521,7 +534,7 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 				return new Promise(function(resolve, reject){
 					var displayValue
 					try {
-						var supported = output.supported? output.supported(): isSupported(output);
+						var supported = isSupported()
 						if (supported){
 							displayValue = output.value()
 						} else {
@@ -545,10 +558,12 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 
 	let solidPink = '224,33,138,255' // go Barbie!
 	let oData = {}, oErrors = {}
-	let aData = ['toBlob'+ source,'toDataURL'+ source]
+	let aData = ['toBlob'+ source]
+	if ('_offscreen' !== source) {aData.push('toDataURL'+ source)}
 	let isDoc = '_doc' == source
 	if (isDoc) {aData.push('toBlob_solid','toDataURL_solid'); aData.sort()}
 	aData.forEach(function(item){oData[item] = {}})
+	let property = '_offscreen' == source ? 'OffscreenCanvasRenderingContext2D' : 'CanvasRenderingContext2D'
 
 	Promise.all([
 		known.createHashes(0, source),
@@ -625,7 +640,7 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 
 				// cache png session data
 				if (undefined == oCanvasInfo.cache.png[hash]) {
-					oCanvasInfo.cache.png[hash] = check_png_info(oData[k][1])
+					oCanvasInfo.cache.png[hash] = check_png_info(oData[k][1], k)
 				}
 				// track PNGs per run
 				oCanvasInfo.png.push(hash)
@@ -1304,6 +1319,7 @@ const outputCanvas = () => new Promise(resolve => {
 		get_canvas_fixed(sizeW, sizeH, '_createHTMLDocument'),
 		get_canvas_fixed(sizeW, sizeH, '_doc'),
 		get_canvas_fixed(sizeW, sizeH, '_iframe'),
+		get_canvas_fixed(sizeW, sizeH, '_offscreen'),
 		get_canvas_fixed(sizeW, sizeH, '_parseFromString'),
 		get_canvas_fixed(sizeW, sizeH, '_parseHTMLUnsafe'),
 		// isPoint
@@ -1435,8 +1451,8 @@ const outputCanvas = () => new Promise(resolve => {
 			// i.e ATM we don't get 'persistent | deBG | FPP' to group on. The hash is sufficient
 		let oHashes = {
 			'image': [
-				'fa7031f0', // SPEC
-				'279c3488', // RFP {"n/a": [ copyTo* ], "per execution | RFP": [ everything else ]}
+				'cd4197e4', // SPEC
+				'24599e4c', // RFP {"n/a": [ copyTo* ], "per execution | RFP": [ everything else ]}
 			],
 			'isPoint': [
 				'6e626088', // SPEC
