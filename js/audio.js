@@ -43,6 +43,7 @@ const get_audio_context = (METRIC) => new Promise(resolve => {
 		obj = a(obj, f.destination, 'ac-')
 		obj = a(obj, f.listener, 'ac-')
 		obj = a(obj, d, 'an-')
+		f.close()
 
 		// sort, type check etc
 		if (runST) {obj['ac-channelCount'] = '4'; obj['an-fftSize'] = null // change type: this will trigger isLies

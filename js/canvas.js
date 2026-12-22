@@ -1,7 +1,5 @@
 'use strict';
 
-/* note: const proxyMap = {convertToBlob: 'OffscreenCanvas'} */
-
 function check_canvas_info(dataname, testNo, hash) {
 	// return if cached
 	if (undefined !== oCanvasInfo.cache.info[hash]) {
@@ -748,8 +746,12 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 					// tidy oRaw as we go since we've hashed results
 				let hash0 = mini(oData[k][0])
 				hash = mini(oData[k][1]) // always display a hash, make it the last one read
-				let isProxy = isProxyLie('HTMLCanvasElement.'+ k.replace('_solid','')),
-					isProxy2 = isProxyLie('HTMLCanvasElement.getContext')
+
+				// proxy lies check: not used in fixed yet
+				let prop = ((k.includes('ffscreen') || k.includes('convert')) ? 'OffScreenCanvas.' : 'HTMLCanvasElement.') + k.split('_')[0]
+				let isProxy = isProxyLie(prop)
+				if (undefined == oCanvasInfo.proxycheck[prop]) {oCanvasInfo.proxycheck[prop] = []}
+				oCanvasInfo.proxycheck[prop].push(k)
 
 				// cache png session data
 				if (undefined == oCanvasInfo.cache.png[hash]) {
@@ -797,8 +799,10 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 						// the underlying IDAT data is a known value
 						// don't allow BB to pass if FPP
 						if (isFPPFallback && isChunk) {
-							if (isGecko && !isProxy && oIDAT[lookup].includes(IDAThash)) {
-								// underlying data not changed, has chunks, !isProxy
+							if (isGecko && oIDAT[lookup].includes(IDAThash)) {
+								// underlying data not changed, has chunks
+									// previously we also had && !isProxy but this is redundant and may cause false negatives: if an
+									// extension tampers then the underlying data would change so we don't need any isProxyLie checks
 								notation = (isSingleTest ? fpp_green : silent_fpp_green)
 								data += ' | FPP'
 							}
@@ -1001,6 +1005,12 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 				hash = mini(oData[k][1]) // always display a hash, make it the last one read
 				let isPersistent = hash0 == hash
 
+				// proxy lies check: only used as a strict check on RFP
+				let prop = (k.includes('ffscreen') ? 'OffscreenCanvasRenderingContext2D.' : 'CanvasRenderingContext2D.') + k.split('_')[0]
+				let isProxy = isProxyLie(prop)
+				if (undefined == oCanvasInfo.proxycheck[prop]) {oCanvasInfo.proxycheck[prop] = []}
+				oCanvasInfo.proxycheck[prop].push(k)
+
 				let lookup = k.includes('Path') ? 'path' : 'stroke'
 				// only set notationExtra if tampered with
 				if (isPersistent) {
@@ -1009,7 +1019,6 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 						data = 'trustworthy'
 					} else {
 						notationExtra = ' [persistent]'
-						let isProxy = isProxyLie('CanvasRenderingContext2D.'+ k)
 						if ('93bd94c5' == hash && !isProxy) {notation = silent_rfp_green} // persistent, all zeroes + no proxy lies
 					}
 				} else {
@@ -1269,9 +1278,6 @@ const get_canvas_random = (sizeW, sizeH, source ='') => new Promise(resolve => {
 		//console.log(m, oErrors)
 		//console.log(m, res)
 
-		let isProxyKey = ('_offscreen' == source ? 'Offscreen' : '') + 'CanvasRenderingContext2D.getImageData'
-		let isProxy = isProxyLie(isProxyKey)
-
 		for (const k of Object.keys(oData)) {
 			oCanvasInfo['rnd_results'][k] = oData[k]
 			let isSingleTest = k.includes('_solid')
@@ -1309,6 +1315,13 @@ const get_canvas_random = (sizeW, sizeH, source ='') => new Promise(resolve => {
 				hash = mini(oData[k][1]) // always display a hash, make it the last one read
 				let oCheck = check_canvas_info(k, 1, hash) // use the last result to be consistent
 				let isPersistent = hash0 == hash
+
+				// proxy lies check: only used as a strict check on RFP getImageData
+				let prop = (k.includes('ffscreen') ? 'OffscreenCanvasRenderingContext2D.' : 'CanvasRenderingContext2D.') + k.split('_')[0]
+				if (k.includes('copyTo')) {prop = 'VideoFrame.copyTo'}
+				let isProxy = isProxyLie(prop)
+				if (undefined == oCanvasInfo.proxycheck[prop]) {oCanvasInfo.proxycheck[prop] = []}
+				oCanvasInfo.proxycheck[prop].push(k)
 
 				if ('skip' == oCheck) {
 					data = 'trustworthy' // the test is random, return a stable FP
@@ -1427,6 +1440,7 @@ const outputCanvas = () => new Promise(resolve => {
 			'height': sizeH,
 			'pixelcount': pixelcount,
 			'png': [], // data per section run
+			'proxycheck': {},
 			'summary': {
 				'convertToBlob': {},
 				'copyTo': {},
