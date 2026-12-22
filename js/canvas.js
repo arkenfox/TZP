@@ -330,11 +330,13 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 
 			let outputs = [
 				{
-					name: 'convertToBlob_offscreen',
+					name: 'convertToBlob'+ source,
 					value: function(){
 						return new Promise(async function(resolve, reject){
-							const METRIC = 'convertToBlob_offscreen'
-							if (!isOffscreen) {resolve(zSKIP)} else {
+							const METRIC = 'convertToBlob'+ source
+							if (!isOffscreen) {
+								resolve(zSKIP)}
+							else {
 								// don't retest on errors
 								if (undefined !== oErrors[METRIC]) {resolve(zErr)}
 								try {
@@ -571,6 +573,8 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 						doc = (new DOMParser).parseFromString('','application/xhtml+xml') // 'text/html'
 					} else if ('_parseHTMLUnsafe' == source) {
 						doc = Document.parseHTMLUnsafe('')
+					} else if ('_parseHTML' == source) {
+						doc = Document.parseHTML('')
 					} else {
 						doc = isDoc ? document : dom.tzpIframe.contentDocument
 					}
@@ -617,10 +621,16 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 				return isContextSolid
 			}
 			function isSupported(output){
+				// not going to check for toBlob (FF18) or toDataURL (FF2) support
 				let supported = undefined !== window[property]
 				if (supported) {
-					let key = output.name.includes('toBlob') ? 'toBlob' : 'toDataURL'
-					supported = !!window.HTMLCanvasElement.prototype[key]
+					if ('_parseHTMLUnsafe' == source) {supported = undefined !== Document.parseHTMLUnsafe
+					} else if ('_parseHTML' == source) {supported = undefined !== Document.parseHTML}
+				}
+				if (supported) {
+					if (output.name.includes('convert')) {
+						supported = window['OffscreenCanvas'].prototype.hasOwnProperty('convertToBlob')
+					}
 				}
 				return supported
 			}
@@ -628,6 +638,7 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 				return new Promise(function(resolve, reject){
 					var displayValue
 					var supported = isSupported(output)
+					if (zSKIP !== output.value()) {oCanvasInfo.support[output.name] = supported}
 					if (supported){
 						displayValue = output.value()
 					} else {
@@ -885,8 +896,17 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 				},
 			];
 			function isSupported(output){
-				let key = output.name.includes('Path') ? 'isPointInPath' : 'isPointInStroke'
-				return !!(window[property]? window[property]: window.HTMLCanvasElement).prototype[key]
+				let supported = undefined !== window[property]
+				if (supported) {
+					if ('_parseHTMLUnsafe' == source) {supported = undefined !== Document.parseHTMLUnsafe
+					} else if ('_parseHTML' == source) {supported = undefined !== Document.parseHTML}
+				}
+				if (supported) {
+					// servo needs this check
+					let key = output.name.includes('Path') ? 'isPointInPath' : 'isPointInStroke'
+					supported = window[property].prototype.hasOwnProperty(key)
+				}
+				return supported
 			}
 			function getKnown(){
 				let canvas, doc
@@ -899,6 +919,8 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 						doc = (new DOMParser).parseFromString('','application/xhtml+xml') // 'text/html'
 					} else if ('_parseHTMLUnsafe' == source) {
 						doc = Document.parseHTMLUnsafe('')
+					} else if ('_parseHTML' == source) {
+						doc = Document.parseHTML('')
 					} else {
 						doc = isDoc ? document : dom.tzpIframe.contentDocument
 					}
@@ -919,6 +941,7 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 				return new Promise(function(resolve, reject){
 					var displayValue
 					var supported = isSupported(output)
+					if (zSKIP !== output.value()) {oCanvasInfo.support[output.name] = supported}
 					if (supported){
 						displayValue = output.value()
 					} else {
@@ -1031,10 +1054,8 @@ const get_canvas_random = (sizeW, sizeH, source ='') => new Promise(resolve => {
 						// don't retest on errors
 						if (undefined !== oErrors[METRIC]) {return zErr}
 						try {
-							if (undefined == window.VideoFrame) {throw 'undefined'}
 							if (runST) {foo++} // use runST to match other canvas
 							let canvas = (undefined == isCanvas ? getKnown('canvas') : isCanvas)
-							// https://developer.mozilla.org/en-US/docs/Web/API/VideoFrame/format
 							var frame = new VideoFrame(canvas, {timestamp: 0, format: 'RGBA'})
 							let imageData = new Uint8Array(pixelcount * 4)
 							Promise.all([
@@ -1069,7 +1090,6 @@ const get_canvas_random = (sizeW, sizeH, source ='') => new Promise(resolve => {
 						if (undefined !== oErrors[METRIC]) {return zErr}
 						try {
 							if (runST) {foo++} // use runST to match other canvas
-							if (undefined == window.VideoFrame) {throw 'undefined'}
 							let canvas = (undefined == isCanvasSolid ? getKnownSolid('canvas') : isCanvasSolid)
 							var frame = new VideoFrame(canvas, {timestamp: 0, format: 'RGBA'})
 							let imageData = new Uint8Array(pixelcount * 4)
@@ -1151,6 +1171,8 @@ const get_canvas_random = (sizeW, sizeH, source ='') => new Promise(resolve => {
 						doc = (new DOMParser).parseFromString('','application/xhtml+xml') // 'text/html'
 					} else if ('_parseHTMLUnsafe' == source) {
 						doc = Document.parseHTMLUnsafe('')
+					} else if ('_parseHTML' == source) {
+						doc = Document.parseHTML('')
 					} else {
 						doc = isDoc ? document : dom.tzpIframe.contentDocument
 					}
@@ -1195,18 +1217,22 @@ const get_canvas_random = (sizeW, sizeH, source ='') => new Promise(resolve => {
 				return ('canvas' == type ? isCanvasSolid : isContextSolid)
 			}
 			function isSupported(output){
-				if (output.name.includes('get')) {
-					return !!(window[property]? window[property]: window.HTMLCanvasElement).prototype['getImageData']
-				} else {
-					let supported = undefined !== window[property]
-					if (supported) {supported = undefined !== window.VideoFrame	}
-					return supported
+				// not checking getImageData support: it was added in FF2 back in 2006
+				let supported = undefined !== window[property]
+				if (supported) {
+					if ('_parseHTMLUnsafe' == source) {supported = undefined !== Document.parseHTMLUnsafe
+					} else if ('_parseHTML' == source) {supported = undefined !== Document.parseHTML}
 				}
+				if (supported) {
+					if (output.name.includes('copyTo')) {supported = undefined !== window.VideoFrame}
+				}
+				return supported
 			}
 			var finished = Promise.all(outputs.map(function(output){
 				return new Promise(function(resolve, reject){
 					var displayValue
 					let supported = isSupported(output)
+					if (zSKIP !== output.value()) {oCanvasInfo.support[output.name] = supported}
 					if (supported){
 						displayValue = output.value()
 					} else {
@@ -1410,12 +1436,22 @@ const outputCanvas = () => new Promise(resolve => {
 				'toBlob': {},
 				'toDataURL': {},
 			},
+			'support': {},
 			'rnd_results': {}, // nice to be able to look these up
 			'width': sizeW,
 		}
 	}
 
 	// iframe: we use tzpIframe.contentDocument which is an empty generic about:blank
+	/* support notes
+		parseFromString: FF1+   Safari1.3+ Chrome18+
+		      parseHTML: FF148+ Safari-No  Chrome146+
+		parseHTMLUnsafe: FF128+ Safari26+  Chrome124+
+			^ FF123-127 partial support throws NS_ERROR_UNEXPECTED
+			^ i.e supported = undefined !== Document.parseHTMLUnsafe -> returns true
+			^ oh dear, how sad, update your FF
+	*/
+
 	generate()
 	Promise.all([
 		// fixed
@@ -1424,6 +1460,7 @@ const outputCanvas = () => new Promise(resolve => {
 		get_canvas_fixed(sizeW, sizeH, '_iframe'),
 		get_canvas_fixed(sizeW, sizeH, '_offscreen'),
 		get_canvas_fixed(sizeW, sizeH, '_parseFromString'),
+		get_canvas_fixed(sizeW, sizeH, '_parseHTML'),
 		get_canvas_fixed(sizeW, sizeH, '_parseHTMLUnsafe'),
 		// isPoint
 		get_canvas_ispoint(sizeW, sizeH, '_createHTMLDocument'),
@@ -1431,6 +1468,7 @@ const outputCanvas = () => new Promise(resolve => {
 		get_canvas_ispoint(sizeW, sizeH, '_iframe'),
 		get_canvas_ispoint(sizeW, sizeH, '_offscreen'),
 		get_canvas_ispoint(sizeW, sizeH, '_parseFromString'),
+		get_canvas_ispoint(sizeW, sizeH, '_parseHTML'),
 		get_canvas_ispoint(sizeW, sizeH, '_parseHTMLUnsafe'),
 		// random
 		get_canvas_random(sizeW, sizeH, '_createHTMLDocument'),
@@ -1438,6 +1476,7 @@ const outputCanvas = () => new Promise(resolve => {
 		get_canvas_random(sizeW, sizeH, '_iframe'),
 		get_canvas_random(sizeW, sizeH, '_offscreen'),
 		get_canvas_random(sizeW, sizeH, '_parseFromString'),
+		get_canvas_random(sizeW, sizeH, '_parseHTML'),
 		get_canvas_random(sizeW, sizeH, '_parseHTMLUnsafe'),
 	]).then(function(res){
 		//console.log(res)
@@ -1545,8 +1584,8 @@ const outputCanvas = () => new Promise(resolve => {
 			// FPP doesn't need special handling, as it only affects to* where we use the hash if persistent
 			// i.e ATM we don't get 'persistent | deBG | FPP' to group on. The hash is sufficient
 		let oHashes = [
-			'99f562e5', // SPEC
-			'dd29ccba', // RFP {"n/a": [ copyTo* ], "per execution | RFP": [ everything else ], "persistent | RFP": [ isPoint* ]}
+			'29aad48b', // SPEC + everything supported
+			'51072712', // RFP {"n/a": [ copyTo* ], "per execution | RFP": [ everything else ], "persistent | RFP": [ isPoint* ]}
 		]
 		let METRIC = 'canvas_consistency', hash = mini(oMatches)
 		if (isSmart) {
