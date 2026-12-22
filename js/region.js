@@ -1487,7 +1487,7 @@ function get_timezone_offset(METRIC) {
 	let oData = {}, notation = tz_red
 	let methods = [
 		'timeZone', // intl.DTF
-		'createHTMLDocument','iframe','parseFromString','parseHTMLUnsafe', // last modified, also exslt
+		'createHTMLDocument','iframe','parseFromString','parseHTML','parseHTMLUnsafe', // last modified, also exslt
 		'plainDateISO','plainDateTimeISO','zonedDateTimeISO','plainTimeISO', // temporal
 		// to*string
 		'toDateString','toLocaleString','toLocaleDateString',
@@ -1507,7 +1507,7 @@ function get_timezone_offset(METRIC) {
 
 	if (addEXSLT) {methods.push('exslt')} else {addDisplay(4, METRIC +'_exslt', zNA)}
 	methods.sort()
-	let aLastMods = ['exslt','iframe','parseFromString','parseHTMLUnsafe'] // is lastModified source
+	let aLastMods = ['createHTMLDocument','exslt','iframe','parseFromString','parseHTML','parseHTMLUnsafe'] // is lastModified source
 	let testdate
 	let tznShort = {
 		AKST: '-09:00', AKDT: '-08:00',
@@ -1683,6 +1683,8 @@ function get_timezone_offset(METRIC) {
 					value = target.lastModified // contentWindow.document
 				} else if ('parseFromString' == k) {
 					value = (new DOMParser).parseFromString('','text/html').lastModified
+				} else if ('parseHTML' == k) {
+					value = Document.parseHTML('').lastModified
 				} else if ('parseHTMLUnsafe' == k) {
 					value = Document.parseHTMLUnsafe('').lastModified
 				} else if ('createHTMLDocument' == k) {
