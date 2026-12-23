@@ -729,10 +729,15 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 			let hash, data ='', notation = (isSingleTest ? rfp_red : silent_rfp_red), notationExtra = ''
 			if (undefined !== oErrors[k]) {
 				hash = oErrors[k]; data = zErr
+				let isSkip = false
 				// offscreen toBlob is deprecated
-				if ('toBlob_offscreen' == k && 'TypeError: context.canvas.toBlob is not a function' == hash) {
-					addDisplay(9, metric, zSKIP)
-				} else {
+				if ('TypeError: context.canvas.toBlob is not a function' == hash) {
+					if ('toBlob_transfer' == k || 'toBlob_offscreen' == k) {
+						addDisplay(9, metric, zSKIP)
+						isSkip = true
+					}
+				}
+				if (!isSkip) {
 					// cleanup unsupported
 					if (zNA == hash) {data = ''}
 					oRaw[k] = hash
