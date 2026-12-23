@@ -332,9 +332,7 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 					value: function(){
 						return new Promise(async function(resolve, reject){
 							const METRIC = 'convertToBlob'+ source
-							if (!isOffscreen) {
-								resolve(zSKIP)}
-							else {
+							if (isOffscreen || isTransfer) {
 								// don't retest on errors
 								if (undefined !== oErrors[METRIC]) {resolve(zErr)}
 								try {
@@ -369,6 +367,8 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 									oErrors[METRIC] = e+''
 									resolve(zErr)
 								}
+							} else {
+								resolve(zSKIP)
 							}
 						})
 					}
@@ -448,7 +448,7 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 										oErrors[METRIC] = zErr +' undefined [.onerror]'
 										reject(zErr)
 									}
-									if (isOffscreen) {
+									if (isOffscreen || isTransfer) {
 										const blob = await context.canvas.toBlob()
 										window.clearTimeout(timeout2)
 										reader.readAsDataURL(blob)
@@ -520,7 +520,7 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 					name: 'toDataURL'+ source,
 					value: function(){
 						let METRIC = 'toDataURL'+ source
-						if (isOffscreen) {return zSKIP} // no such thing as OffscreenCanvas.toDataURL
+						if (isOffscreen || isTransfer) {return zSKIP} // no such thing as OffscreenCanvas.toDataURL
 						// don't retest on errors
 						if (undefined !== oErrors[METRIC]) {return zErr}
 						try {
@@ -561,7 +561,7 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 				},
 			];
 			function getKnown(){
-				let canvas, doc
+				let canvas, tmp, doc
 				if (isOffscreen) {
 					canvas = new OffscreenCanvas(sizeW, sizeH)
 				} else {
@@ -573,11 +573,18 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 						doc = Document.parseHTMLUnsafe('')
 					} else if ('_parseHTML' == source) {
 						doc = Document.parseHTML('')
+					} else if ('_iframe' == source) {
+						doc = dom.tzpIframe.contentDocument
 					} else {
-						doc = isDoc ? document : dom.tzpIframe.contentDocument
+						doc = document
 					}
-					canvas = doc.createElement('canvas')
-					canvas.width = sizeW; canvas.height = sizeH
+					tmp = doc.createElement('canvas')
+					tmp.width = sizeW; tmp.height = sizeH
+					if (isTransfer) {
+						canvas = tmp.transferControlToOffscreen()
+					} else {
+						canvas = tmp
+					}
 				}
 				let ctx = canvas.getContext('2d')
 				// color the background
@@ -623,7 +630,8 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 				let supported = undefined !== window[property]
 				if (supported) {
 					if ('_parseHTMLUnsafe' == source) {supported = undefined !== Document.parseHTMLUnsafe
-					} else if ('_parseHTML' == source) {supported = undefined !== Document.parseHTML}
+					} else if ('_parseHTML' == source) {supported = undefined !== Document.parseHTML
+					} else if ('_transfer' == source) {supported = window.HTMLCanvasElement.prototype.hasOwnProperty('transferControlToOffscreen')}
 				}
 				if (supported) {
 					if (output.name.includes('convert')) {
@@ -658,11 +666,13 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 	let solidPink = '224,33,138,255' // go Barbie!
 	let oData = {}, oErrors = {}
 	let isDoc = '_doc' == source
-	let isOffscreen = '_offscreen' == source
+	let isOffscreen = '_offscreen' == source, isTransfer = '_transfer' == source
 
 	let aData = ['toBlob'+ source]
 	if (isOffscreen) {
 		aData.push('convertToBlob'+ source,'convertToBlob_solid')
+	} else if (isTransfer) {
+		aData.push('convertToBlob'+ source)
 	} else {
 		aData.push('toDataURL'+ source)
 		if (isDoc) {aData.push('toBlob_solid','toDataURL_solid')}
@@ -748,7 +758,8 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 				hash = mini(oData[k][1]) // always display a hash, make it the last one read
 
 				// proxy lies check: not used in fixed yet
-				let prop = ((k.includes('ffscreen') || k.includes('convert')) ? 'OffScreenCanvas.' : 'HTMLCanvasElement.') + k.split('_')[0]
+				let isPropOffscreen = k.includes('ffscreen') || k.includes('transfer') || k.includes('convert')
+				let prop = (isPropOffscreen ? 'OffScreenCanvas.' : 'HTMLCanvasElement.') + k.split('_')[0]
 				let isProxy = isProxyLie(prop)
 				if (undefined == oCanvasInfo.proxycheck[prop]) {oCanvasInfo.proxycheck[prop] = []}
 				oCanvasInfo.proxycheck[prop].push(k)
@@ -903,7 +914,8 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 				let supported = undefined !== window[property]
 				if (supported) {
 					if ('_parseHTMLUnsafe' == source) {supported = undefined !== Document.parseHTMLUnsafe
-					} else if ('_parseHTML' == source) {supported = undefined !== Document.parseHTML}
+					} else if ('_parseHTML' == source) {supported = undefined !== Document.parseHTML
+					} else if ('_transfer' == source) {supported = window.HTMLCanvasElement.prototype.hasOwnProperty('transferControlToOffscreen')}
 				}
 				if (supported) {
 					// servo needs this check
@@ -913,7 +925,7 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 				return supported
 			}
 			function getKnown(){
-				let canvas, doc
+				let canvas, tmp, doc
 				if ('_offscreen' == source) {
 					canvas = new OffscreenCanvas(sizeW, sizeH)
 				} else {
@@ -925,11 +937,18 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 						doc = Document.parseHTMLUnsafe('')
 					} else if ('_parseHTML' == source) {
 						doc = Document.parseHTML('')
+					} else if ('_iframe' == source) {
+						doc = dom.tzpIframe.contentDocument
 					} else {
-						doc = isDoc ? document : dom.tzpIframe.contentDocument
+						doc = document
 					}
-					canvas = doc.createElement('canvas')
-					canvas.width = sizeW; canvas.height = sizeH
+					tmp = doc.createElement('canvas')
+					tmp.width = sizeW; tmp.height = sizeH
+					if ('_transfer' == source) {
+						canvas = tmp.transferControlToOffscreen()
+					} else {
+						canvas = tmp
+					}
 				}
 				let ctx = canvas.getContext('2d')
 				ctx.fillStyle = 'rgba(255,255,255,255)'
@@ -1006,7 +1025,8 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 				let isPersistent = hash0 == hash
 
 				// proxy lies check: only used as a strict check on RFP
-				let prop = (k.includes('ffscreen') ? 'OffscreenCanvasRenderingContext2D.' : 'CanvasRenderingContext2D.') + k.split('_')[0]
+				let isPropOffscreen = k.includes('ffscreen') || k.includes('transfer')
+				let prop = (isPropOffscreen ? 'OffscreenCanvasRenderingContext2D.' : 'CanvasRenderingContext2D.') + k.split('_')[0]
 				let isProxy = isProxyLie(prop)
 				if (undefined == oCanvasInfo.proxycheck[prop]) {oCanvasInfo.proxycheck[prop] = []}
 				oCanvasInfo.proxycheck[prop].push(k)
@@ -1170,7 +1190,7 @@ const get_canvas_random = (sizeW, sizeH, source ='') => new Promise(resolve => {
 				},
 			];
 			function getKnown(type){
-				let canvas, doc
+				let canvas, tmp, doc
 				if ('_offscreen' == source) {
 					canvas = new OffscreenCanvas(sizeW, sizeH)
 				} else {
@@ -1182,11 +1202,18 @@ const get_canvas_random = (sizeW, sizeH, source ='') => new Promise(resolve => {
 						doc = Document.parseHTMLUnsafe('')
 					} else if ('_parseHTML' == source) {
 						doc = Document.parseHTML('')
+					} else if ('_iframe' == source) {
+						doc = dom.tzpIframe.contentDocument
 					} else {
-						doc = isDoc ? document : dom.tzpIframe.contentDocument
+						doc = document
 					}
-					canvas = doc.createElement('canvas')
-					canvas.width = sizeW; canvas.height = sizeH
+					tmp = doc.createElement('canvas')
+					tmp.width = sizeW; tmp.height = sizeH
+					if ('_transfer' == source) {
+						canvas = tmp.transferControlToOffscreen()
+					} else {
+						canvas = tmp
+					}
 				}
 				let ctx = canvas.getContext('2d')
 				// color the background
@@ -1230,7 +1257,8 @@ const get_canvas_random = (sizeW, sizeH, source ='') => new Promise(resolve => {
 				let supported = undefined !== window[property]
 				if (supported) {
 					if ('_parseHTMLUnsafe' == source) {supported = undefined !== Document.parseHTMLUnsafe
-					} else if ('_parseHTML' == source) {supported = undefined !== Document.parseHTML}
+					} else if ('_parseHTML' == source) {supported = undefined !== Document.parseHTML
+					} else if ('_transfer' == source) {supported = window.HTMLCanvasElement.prototype.hasOwnProperty('transferControlToOffscreen')}
 				}
 				if (supported) {
 					if (output.name.includes('copyTo')) {supported = undefined !== window.VideoFrame}
@@ -1269,6 +1297,7 @@ const get_canvas_random = (sizeW, sizeH, source ='') => new Promise(resolve => {
 		oData['getImageData_solid'] = {}
 	}
 	let property = '_offscreen' == source ? 'OffscreenCanvasRenderingContext2D' : 'CanvasRenderingContext2D'
+
 	Promise.all([
 		known.createHashes(0, source),
 		known.createHashes(1, source),
@@ -1317,7 +1346,8 @@ const get_canvas_random = (sizeW, sizeH, source ='') => new Promise(resolve => {
 				let isPersistent = hash0 == hash
 
 				// proxy lies check: only used as a strict check on RFP getImageData
-				let prop = (k.includes('ffscreen') ? 'OffscreenCanvasRenderingContext2D.' : 'CanvasRenderingContext2D.') + k.split('_')[0]
+				let isPropOffscreen = k.includes('ffscreen') || k.includes('transfer')
+				let prop = (isPropOffscreen ? 'OffscreenCanvasRenderingContext2D.' : 'CanvasRenderingContext2D.') + k.split('_')[0]
 				if (k.includes('copyTo')) {prop = 'VideoFrame.copyTo'}
 				let isProxy = isProxyLie(prop)
 				if (undefined == oCanvasInfo.proxycheck[prop]) {oCanvasInfo.proxycheck[prop] = []}
@@ -1464,6 +1494,7 @@ const outputCanvas = () => new Promise(resolve => {
 			^ FF123-127 partial support throws NS_ERROR_UNEXPECTED
 			^ i.e supported = undefined !== Document.parseHTMLUnsafe -> returns true
 			^ oh dear, how sad, update your FF
+		transferControlToOffscreen: FF105+, Safari-16.4+, Chrome64+
 	*/
 
 	generate()
@@ -1476,6 +1507,7 @@ const outputCanvas = () => new Promise(resolve => {
 		get_canvas_fixed(sizeW, sizeH, '_parseFromString'),
 		get_canvas_fixed(sizeW, sizeH, '_parseHTML'),
 		get_canvas_fixed(sizeW, sizeH, '_parseHTMLUnsafe'),
+		get_canvas_fixed(sizeW, sizeH, '_transfer'),
 		// isPoint
 		get_canvas_ispoint(sizeW, sizeH, '_createHTMLDocument'),
 		get_canvas_ispoint(sizeW, sizeH, '_doc'),
@@ -1484,6 +1516,7 @@ const outputCanvas = () => new Promise(resolve => {
 		get_canvas_ispoint(sizeW, sizeH, '_parseFromString'),
 		get_canvas_ispoint(sizeW, sizeH, '_parseHTML'),
 		get_canvas_ispoint(sizeW, sizeH, '_parseHTMLUnsafe'),
+		get_canvas_ispoint(sizeW, sizeH, '_transfer'),
 		// random
 		get_canvas_random(sizeW, sizeH, '_createHTMLDocument'),
 		get_canvas_random(sizeW, sizeH, '_doc'),
@@ -1492,6 +1525,7 @@ const outputCanvas = () => new Promise(resolve => {
 		get_canvas_random(sizeW, sizeH, '_parseFromString'),
 		get_canvas_random(sizeW, sizeH, '_parseHTML'),
 		get_canvas_random(sizeW, sizeH, '_parseHTMLUnsafe'),
+		get_canvas_random(sizeW, sizeH, '_transfer'),
 	]).then(function(res){
 		//console.log(res)
 		let newobj = {}, tmpmatch = {}
@@ -1598,8 +1632,8 @@ const outputCanvas = () => new Promise(resolve => {
 			// FPP doesn't need special handling, as it only affects to* where we use the hash if persistent
 			// i.e ATM we don't get 'persistent | deBG | FPP' to group on. The hash is sufficient
 		let oHashes = [
-			'29aad48b', // SPEC + everything supported
-			'51072712', // RFP {"n/a": [ copyTo* ], "per execution | RFP": [ everything else ], "persistent | RFP": [ isPoint* ]}
+			'7273cbae', // SPEC + everything supported
+			'26312521', // RFP {"n/a": [ copyTo* ], "per execution | RFP": [ everything else ], "persistent | RFP": [ isPoint* ]}
 		]
 		let METRIC = 'canvas_consistency', hash = mini(oMatches)
 		if (isSmart) {
