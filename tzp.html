@@ -838,10 +838,11 @@
 		<!--convertToBlob-->
 		<tr><td>convertToBlob</td><td class="mono border-top">
 			<span class="c spaces" id="canvas_convertToBlob"></span>
-			<div class="btn-right s99">image<span id="labelKI" class="btn btnright" onClick="togglerows('KI','btn')">[+]</span></div>
-			</td></tr>
+			<div class="btn-right s99">image<span id="labelKI" class="btn btnright" onClick="togglerows('KI','btn')">[+]</span></div></td></tr>
 		<tr class="togKI"><td>offscreen</td><td class="mono">
 			<span class="c" id="canvas_convertToBlob_offscreen"></span> <span class="c" id="canvas_convertToBlob_offscreen_note"></span></td></tr>
+		<tr class="togKI"><td>transferControlToOffscreen</td><td class="mono">
+			<span class="c" id="canvas_convertToBlob_transfer"></span> <span class="c" id="canvas_convertToBlob_transfer_note"></span></td></tr>
 		<!--copyto-->
 		<tr><td><span class="s99">[ R ]</span> &nbsp; copyTo</td><td class="c mono" id="canvas_copyTo"></td></tr>
 		<tr class="togKI"><td>createHTMLDocument</td><td class="mono">
@@ -860,6 +861,8 @@
 			<span class="c" id="canvas_copyTo_parseHTML"></span> <span class="c" id="canvas_copyTo_parseHTML_note"></span></td></tr>
 		<tr class="togKI"><td>parseHTMLUnsafe</td><td class="mono">
 			<span class="c" id="canvas_copyTo_parseHTMLUnsafe"></span> <span class="c" id="canvas_copyTo_parseHTMLUnsafe_note"></span></td></tr>
+		<tr class="togKI"><td>transferControlToOffscreen</td><td class="mono">
+			<span class="c" id="canvas_copyTo_transfer"></span> <span class="c" id="canvas_copyTo_transfer_note"></span></td></tr>
 		<!--getImageData-->
 		<tr><td><a class="blue" href="tests/canvasnoise.html" target="blank">[PoC]</a>
 			&nbsp; <span class="s99">[ R ]</span> &nbsp; getImageData</td><td class="mono">
@@ -879,6 +882,8 @@
 			<span class="c" id="canvas_getImageData_parseHTML"></span> <span class="c" id="canvas_getImageData_parseHTML_note"></span></td></tr>
 		<tr class="togKI"><td>parseHTMLUnsafe</td><td class="mono">
 			<span class="c" id="canvas_getImageData_parseHTMLUnsafe"></span> <span class="c" id="canvas_getImageData_parseHTMLUnsafe_note"></span></td></tr>
+		<tr class="togKI"><td>transferControlToOffscreen</td><td class="mono">
+			<span class="c" id="canvas_getImageData_transfer"></span> <span class="c" id="canvas_getImageData_transfer"></span></td></tr>
 		<!--toblob-->
 		<tr><td>toBlob</td><td class="c mono" id="canvas_toBlob"></td></tr>
 		<tr class="togKI"><td>createHTMLDocument</td><td class="mono">
@@ -895,6 +900,8 @@
 			<span class="c" id="canvas_toBlob_parseHTML"></span> <span class="c" id="canvas_toBlob_parseHTML_note"></span></td></tr>
 		<tr class="togKI"><td>parseHTMLUnsafe</td><td class="mono">
 			<span class="c" id="canvas_toBlob_parseHTMLUnsafe"></span> <span class="c" id="canvas_toBlob_parseHTMLUnsafe_note"></span></td></tr>
+		<tr class="togKI"><td>transferControlToOffscreen</td><td class="mono">
+			<span class="c" id="canvas_toBlob_transfer"></span> <span class="c" id="canvas_toBlob_transfer_note"></span></td></tr>
 		<!--todataurl-->
 		<tr><td>toDataURL</td><td class="c mono" id="canvas_toDataURL"></td></tr>
 		<tr class="togKI"><td>createHTMLDocument</td><td class="mono">
@@ -928,6 +935,8 @@
 			<span class="c" id="canvas_isPointInPath_parseHTML"></span> <span class="c" id="canvas_isPointInPath_parseHTML_note"></span></td></tr>
 		<tr class="togKP"><td>parseHTMLUnsafe</td><td class="mono">
 			<span class="c" id="canvas_isPointInPath_parseHTMLUnsafe"></span> <span class="c" id="canvas_isPointInPath_parseHTMLUnsafe_note"></span></td></tr>
+		<tr class="togKP"><td>transferControlToOffscreen</td><td class="mono">
+			<span class="c" id="canvas_isPointInPath_transfer"></span> <span class="c" id="canvas_isPointInPath_transfer_note"></span></td></tr>
 		<!--isPointInStroke-->
 		<tr><td>isPointInStroke</td><td class="c mono" id="canvas_isPointInStroke"></td></tr>
 		<tr class="togKP"><td>createHTMLDocument</td><td class="mono">
@@ -944,6 +953,8 @@
 			<span class="c" id="canvas_isPointInStroke_parseHTML"></span> <span class="c" id="canvas_isPointInStroke_parseHTML_note"></span></td></tr>
 		<tr class="togKP"><td>parseHTMLUnsafe</td><td class="mono">
 			<span class="c" id="canvas_isPointInStroke_parseHTMLUnsafe"></span> <span class="c" id="canvas_isPointInStroke_parseHTMLUnsafe_note"></span></td></tr>
+		<tr class="togKP"><td>transferControlToOffscreen</td><td class="mono">
+			<span class="c" id="canvas_isPointInStroke_transfer"></span> <span class="c" id="canvas_isPointInStroke_transfer_note"></span></td></tr>
 		<!--solid-->
 		<tr><td>convertToBlob</td><td class="mono border-top">
 			<span class="c spaces" id="canvas_convertToBlob_solid"></span> <span class="c" id="canvas_convertToBlob_solid_note"></span>
