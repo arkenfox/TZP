@@ -361,7 +361,7 @@ function get_codecs(type) {
 				}
 			}
 		} catch(e) {
-			hash = e; data = zErrLog
+			log_error(13, metricT, e); hash = zErr; data = ''
 		}
 		addBoth(13, metricT, hash, btn, '', data, isLies)
 		return
@@ -380,7 +380,8 @@ function get_codecs(type) {
 		})
 	} catch(e) {
 		addBoth(13, metricC, e, '', '', zErrLog)
-		addBoth(13, metricT, e, '', '', zErrLog)
+		log_error(13, metricT, e)
+		addBoth(13, metricT, zErr)
 		return
 	}
 }
@@ -527,6 +528,47 @@ const get_eme = (METRIC) => new Promise(resolve => {
 	}
 })
 
+function get_image_support(METRIC) {
+	// https://developer.mozilla.org/en-US/docs/Web/API/ImageDecoder/isTypeSupported_static
+	// FF133+ dom.media.webcodecs.image-decoder.enabled
+
+	// this is disabled by RFP due to ImageDecoder.decode() -https://developer.mozilla.org/en-US/docs/Web/API/ImageDecoder/decode
+		// no need to notate: we'll use this elsewhere but it will also show in window properties
+	if (undefined == window.ImageDecoder || 'function' !== typeof ImageDecoder.isTypeSupported) {
+		addBoth(13, METRIC, 'undefined')
+		return
+	}
+	let aTypes = [
+		'apng','avif','bmp','gif','jpeg','jxl','png','webp', // FF|Chrome
+			// ^ note image.jxl.enabled
+		'x-jpeg-pdf','x-icon', // FF
+		'vnd.microsoft.icon',	// FF163 or lower: see 1966024 | ToDo: I wonder if vnd.microsoft.icon is windows only
+		'i-am-fake',
+	]
+	aTypes.sort()
+	let data = [], counter = 0, max = aTypes.length
+	function exit() {
+		if (data.length) {
+			addBoth(13, METRIC, mini(data), addButton(13, METRIC),'', data)
+			return
+		} else {
+			addBoth(13, METRIC, 'none')
+			return
+		}
+	}
+	aTypes.forEach(async function(mediatype){
+		try {
+			let value = await ImageDecoder.isTypeSupported('image/'+ mediatype)
+			if (true === value) {data.push(mediatype)}
+			counter++
+			if (counter == max) {exit()}
+		} catch(e) {
+			counter++
+			if (counter == max) {exit()}
+		}
+	})
+}
+
 function get_preload_media(METRIC) {
 	// FF142+/ESR140: 1972600 | also see 1969210
 	// ToDo: I don't think this test is sufficient, we need some actual media
@@ -546,7 +588,6 @@ function get_preload_media(METRIC) {
 	return
 }
 
-
 const outputMedia = () => new Promise(resolve => {
 	if (gLoad) {set_mediaList()}
 	if (gRun && sectionIgnore.includes('codecs')) {return resolve()}
@@ -559,11 +600,12 @@ const outputMedia = () => new Promise(resolve => {
 		get_eme('eme'),
 		get_codecs('audio'),
 		get_codecs('video'),
+		get_image_support('image_isTypeSupported'),
 		get_preload_media('preload_htmlmediaelement'),
 		get_autoplay('getAutoplayPolicy'),
 		get_capabilities_rfc('audio'),
 		get_capabilities_rfc('video'),
-	]).then(function(){
+	]).then(function(res){
 		return resolve()
 	})
 })
