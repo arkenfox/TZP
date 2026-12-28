@@ -549,7 +549,7 @@ function get_image_support(METRIC) {
 	let data = [], counter = 0, max = aTypes.length
 	function exit() {
 		if (data.length) {
-			addBoth(13, METRIC, mini(data), addButton(13, METRIC),'', data)
+			addBoth(13, METRIC, mini(data), addButton(13, METRIC, data.length +'/'+ max),'', data)
 			return
 		} else {
 			addBoth(13, METRIC, 'none')
