@@ -540,16 +540,18 @@ function get_image_support(METRIC) {
 	}
 	let aTypes = [
 		'apng','avif','bmp','gif','jpeg','jxl','png','webp', // FF|Chrome
-			// ^ note image.jxl.enabled
-		'x-jpeg-pdf','x-icon', // FF
-		'vnd.microsoft.icon',	// FF163 or lower: see 1966024 | ToDo: I wonder if vnd.microsoft.icon is windows only
-		'i-am-fake',
+			// ^ note image.jxl.enabled: also see 1966024
+		'x-jpeg-pdf','x-icon','vnd.microsoft.icon', // ToDo: I wonder if vnd.microsoft.icon is windows only
+		'x-ms-clipboard-bmp', // FF163 or lower
 	]
+	let rnd = rnd_string()
+	aTypes.push(rnd)
 	aTypes.sort()
 	let data = [], counter = 0, max = aTypes.length
 	function exit() {
 		if (data.length) {
-			addBoth(13, METRIC, mini(data), addButton(13, METRIC, data.length +'/'+ max),'', data)
+			let isLies = data.includes(rnd)
+			addBoth(13, METRIC, mini(data), addButton(13, METRIC, data.length +'/'+ max),'', data, isLies)
 			return
 		} else {
 			addBoth(13, METRIC, 'none')
