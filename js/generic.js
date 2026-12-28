@@ -2938,10 +2938,10 @@ function log_error(section, metric, error = zErr, scope = isScope, isOnce = fals
 	if ('' == error || null == error || undefined == error) {error = zErr} else {error += ''}
 	// trim display errors
 	let isShorten = false
-	let aShortenStart = ['canPlayType','isTypeSuppo','textmetrics','audio_getCa','video_getCa']
+	let aShortenStart = ['audio_can','audio_get','textmetri','video_can','video_get']
 	let aShortenMatch = []
 	let len = isDesktop ? 50 : 25
-	if (aShortenStart.includes(metric.slice(0,11)) || aShortenMatch.includes(metric)) {
+	if (aShortenStart.includes(metric.slice(0,9)) || aShortenMatch.includes(metric)) {
 		isShorten = true
 		len = 25
 	}
