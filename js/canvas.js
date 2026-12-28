@@ -631,11 +631,13 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 				if (supported) {
 					if ('_parseHTMLUnsafe' == source) {supported = undefined !== Document.parseHTMLUnsafe
 					} else if ('_parseHTML' == source) {supported = undefined !== Document.parseHTML
-					} else if ('_transfer' == source) {supported = window.HTMLCanvasElement.prototype.hasOwnProperty('transferControlToOffscreen')}
+					} else if ('_transfer' == source) {
+						supported = undefined !== window['OffscreenCanvas'] && window.HTMLCanvasElement.prototype.hasOwnProperty('transferControlToOffscreen')
+					}
 				}
 				if (supported) {
 					if (output.name.includes('convert')) {
-						supported = window['OffscreenCanvas'].prototype.hasOwnProperty('convertToBlob')
+						supported = undefined !== window['OffscreenCanvas'] && window['OffscreenCanvas'].prototype.hasOwnProperty('convertToBlob')
 					}
 				}
 				return supported
@@ -920,7 +922,9 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 				if (supported) {
 					if ('_parseHTMLUnsafe' == source) {supported = undefined !== Document.parseHTMLUnsafe
 					} else if ('_parseHTML' == source) {supported = undefined !== Document.parseHTML
-					} else if ('_transfer' == source) {supported = window.HTMLCanvasElement.prototype.hasOwnProperty('transferControlToOffscreen')}
+					} else if ('_transfer' == source) {
+						supported = undefined !== window['OffscreenCanvas'] && window.HTMLCanvasElement.prototype.hasOwnProperty('transferControlToOffscreen')
+					}
 				}
 				if (supported) {
 					// servo needs this check
@@ -1263,7 +1267,9 @@ const get_canvas_random = (sizeW, sizeH, source ='') => new Promise(resolve => {
 				if (supported) {
 					if ('_parseHTMLUnsafe' == source) {supported = undefined !== Document.parseHTMLUnsafe
 					} else if ('_parseHTML' == source) {supported = undefined !== Document.parseHTML
-					} else if ('_transfer' == source) {supported = window.HTMLCanvasElement.prototype.hasOwnProperty('transferControlToOffscreen')}
+					} else if ('_transfer' == source) {
+						supported = undefined !== window['OffscreenCanvas'] && window.HTMLCanvasElement.prototype.hasOwnProperty('transferControlToOffscreen')
+					}
 				}
 				if (supported) {
 					if (output.name.includes('copyTo')) {supported = undefined !== window.VideoFrame}
