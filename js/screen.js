@@ -541,7 +541,7 @@ const get_scr_measure = (isElementFS) => new Promise(resolve => {
 			dockW = scrW - availW,
 			chromeW = outerW - oData.inner.width.window,
 			chromeH = outerH - oData.inner.height.window,
-			aspect = Math.trunc((scrW/scrH) * 1000)/1000
+			aspect = Math.floor((scrW/scrH) * 100000)/100000
 
 		// use same names as isDataURI
 		oScreenInfo['screen_availHeight'] = availH
@@ -608,23 +608,44 @@ const get_scr_measure = (isElementFS) => new Promise(resolve => {
 		}
 
 		// aspect ratio
-			// AR is one measurement that would be a finite list: that if not known would mean tampering (or a new AR)
+			// AR is a finite list, where if not known would mean tampering (or a new AR)
 			// https://en.wikipedia.org/wiki/List_of_common_display_resolutions
-				// we can likely easily cover 95%+ of non android ARs, but the last 5% is a massive long tail. The data itself
-				// redundant: and RFP checks in future will be set sizes e.g. 2k,4k,8k and will have their own halth checks
-			// for now just display the AR
+			// https://en.wikipedia.org/wiki/Display_aspect_ratio
+				// we can easily cover 95%+ of desktop, the last 5% is a long tail. The data itself is redundant
+			// notes: 2560 x 1440 | system scaling = 100 | FF's default zoom levels 20% - 500%
+				// 3+ digits: all four methods vary at zome zoom levels | 4 digits too much variance
+				// 2 digits: stable but allows too much leeway: e.g -11 to +3 pixels for 2560
+			// 3 digits: leeway -1 to +1 pixels for 2560 (floor: allowing 1.777 or 1.778)
+			// so display 5 digits but check with 3 digits
+		/* temp: checking zoom levels: using inner winidow
+		let oAspect = {
+			'ceil': Math.ceil((innerw/innerh) * 1000)/1000,
+			'floor': Math.floor((innerw/innerh) * 1000)/1000,
+			'round': Math.round((innerw/innerh) * 1000)/1000,
+			'trunc': Math.trunc((innerw/innerh) * 1000)/1000,
+			'x': window.devicePixelRatio,
+		}
+		console.log(oAspect)
+		//*/
 		notation = ''
-		/*
+		//*
 		notation = isDesktop ? red_benign : ''
 		sDetail[isScope].lookup['screen_aspect_ratio'] = aspect
-		if ('NaN' !== aspect) {
+		if (isDesktop && 'NaN' !== aspect) {
 			// always get highest over lowest to reduce checks
-			let ar = (scrW < scrH ? Math.trunc((scrH/scrW) * 1000)/1000 : aspect)
-			let aGood = [1.6, 1.777, 1.778]
+			let landscape = scrW < scrH ? scrH/scrW : scrW/scrH
+			let ar = Math.floor(landscape * 1000)/1000
+			// it doesn't matter if we miss something: it's just a health check
+			let aGood = [
+				//1.33, 1.331, 1.332, 1.333, 1.334, 1.335, 1.336, // 4/3 ignore
+				1.5, // 3/2
+				1.599, 1.6, // 16/10
+				1.777, 1.778 // 16/9
+			]
 			if (aGood.includes(ar)) {notation = green_benign}
 		}
 		//*/
-		addDisplay(1, 'screen_aspect_ratio', '['+ aspect +']','', notation)
+		addDisplay(1, 'screen_aspect_ratio', aspect,'', notation)
 
 		/* ToDo: update oData/oDisplay/oSummary with lies
 			i.e detect them, change oData to zLIE, color them
