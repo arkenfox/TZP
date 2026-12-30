@@ -733,8 +733,10 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 				hash = oErrors[k]; data = zErr
 				let isSkip = false
 				// offscreen toBlob is deprecated
-				if ('TypeError: context.canvas.toBlob is not a function' == hash) {
-					if ('toBlob_transfer' == k || 'toBlob_offscreen' == k) {
+				if ('toBlob_transfer' == k || 'toBlob_offscreen' == k) {
+					// blink: TypeError: context.canvas.toBlob is not a function
+					// ladybird: TypeError: undefined is not a function (evaluated from 'context.canvas.toBlob')
+					if ('TypeError' == hash.slice(0,9) && hash.includes(' not a function')) {
 						addDisplay(9, metric, zSKIP)
 						isSkip = true
 					}
@@ -1701,4 +1703,3 @@ const outputCanvas = () => new Promise(resolve => {
 })
 
 countJS(9)
-

@@ -876,7 +876,7 @@ function get_isDevices() {
 
 function get_isEngine(METRIC) {
 	if (isGecko) {return}
-	let t0 = nowFn(), isEngineStats = ''
+	let t0 = nowFn(), aCounts = []
 	try {
 		let oEngines = {
 			blink: [
@@ -905,15 +905,20 @@ function get_isEngine(METRIC) {
 			// add all known engine names here
 			servo: [],
 			gecko: [],
+			ladybird: [],
 		}
 		// array engine matches, so subsequent results doesn't override prev
 		let aEngine = [], aAllowed = [], sumTrue
-		for (const engine of Object.keys(oEngines).sort()) {
-			aAllowed.push(engine)
-			let sumE = oEngines[engine].reduce((prev, current) => prev + current, 0)
-			if (sumE > (oEngines[engine].length/2)) {
-				sumTrue = sumE
-				aEngine.push(engine)
+		for (const k of Object.keys(oEngines).sort()) {
+			aAllowed.push(k)
+			let len = oEngines[k].length
+			if (len > 0) {
+				let sum = oEngines[k].reduce((prev, current) => prev + current, 0)
+				if (sum > (len/2)) {
+					sumTrue = sum
+					aEngine.push(k)
+				}
+				aCounts.push(k.slice(0,1) +':'+ sum +'/'+ len)
 			}
 		}
 		aAllowed.sort()
@@ -925,7 +930,6 @@ function get_isEngine(METRIC) {
 		}
 		if (aEngine.length == 1) {
 			isEngine = aEngine[0] // valid one result
-			isEngineStats = sumTrue +'/'+ Object.keys(oEngines[isEngine]).length
 		}
 		// servo
 			// easiest way to check for servo is it's not isGecko but has a lot of moz css properties
@@ -944,11 +948,18 @@ function get_isEngine(METRIC) {
 					'MozTransitionDuration','MozTransitionProperty','MozTransitionTimingFunction'
 				]
 				let aMozFound = aKeys.filter(x => aMoz.includes(x))
+				aCounts.push('s:'+ aMozFound.length +'/'+ aMoz.length)
 				if (aMozFound.length/aMoz.length > 0.5) {
 					isServo = true
 					isEngine = 'servo'
-					isEngineStats = aMozFound.length +'/'+ aMoz.length
 				}
+			} catch(e) {}
+		}
+		// ladybird 2026.53 Dec 2026 windows
+		if ('undefined' == isEngine) {
+			// so far: undefined | b:0/5 e:0/7 s:0/24 w:0/5
+			try {
+
 			} catch(e) {}
 		}
 		// set isUndefined else check minimum
@@ -985,7 +996,8 @@ function get_isEngine(METRIC) {
 			}
 		}
 	} catch(e) {}
-	log_perf(SECTG, METRIC, t0,'', isEngine + ('' == isEngineStats ? '' : ' | '+ isEngineStats))
+	aCounts.sort()
+	log_perf(SECTG, METRIC, t0,'', isEngine +' | '+ aCounts.join(' '))
 }
 
 const get_isFileSystem = (METRIC, isWarmup = false) => new Promise(resolve => {
