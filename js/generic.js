@@ -3553,7 +3553,7 @@ function outputSection(id, isResize = false) {
 				if (gClear) { // default true
 					if (isBB && 'all' == id || !isGecko) {console.clear()}
 				}
-				if (isSmart) {log_section(SECTP, gt0)}
+				log_section(SECTP, gt0)
 				// WTF NoScript! sometimes we have to catch this later
 				try {if ('CSS1Compat' !== document.compatMode) {run_block('quirks'); return}} catch(e) {}
 				output()
