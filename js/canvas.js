@@ -762,7 +762,7 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 				// persistent or per execution || no errors so we must have two results
 					// tidy oRaw as we go since we've hashed results
 				let hash0 = mini(oData[k][0])
-				hash = mini(oData[k][1]) // always display a hash, make it the last one read
+				hash = mini(oData[k][1]) // when using a hash, make it the last one read
 
 				// proxy lies check: not used in fixed yet
 				let isPropOffscreen = k.includes('ffscreen') || k.includes('transfer') || k.includes('convert')
@@ -792,7 +792,7 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 				let isPersistent = hash0 == hash
 
 				let lookup = k.includes('solid') ? 'solid' : 'image'
-				// only set notationExtra if tampered with
+				let isTrustworthy = false
 				if (isPersistent) {
 					oRaw[k] = oData[k][0]
 					// get IDAT data/hash
@@ -812,7 +812,7 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 					if (isBraveSmart || isChunk || isGecko && !oKnown[lookup].includes(hash)) {
 						if (isBraveSmart) {log_debug(9, 'canvas_'+ k +'_ignored', hash)}
 						data = 'persistent'+ (isChunk ? ' | deBG' : '')
-						notationExtra = '[persistent'+ (isChunk ? ' | deBG' : '') +']'
+						hash = data
 						// FPP happens on top of extension tampering, so we need to check
 						// the underlying IDAT data is a known value
 						// don't allow BB to pass if FPP
@@ -825,14 +825,20 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 								data += ' | FPP'
 							}
 						}
+					} else {
+						isTrustworthy = true
+						data = hash
+						hash = 'trustworthy'
 					}
-					// always display IDAT hash
-					notationExtra += s99 +' ['+ IDAThash +']'+ sc
+					// always display hash + IDAT hash
+					notationExtra += s99 +'['+ hash0 + ' | '+ IDAThash +']'+ sc
 				} else {
 					oRaw[k] = {}
 					for (const j of Object.keys(oData[k])) {oRaw[k]['test' + j] = oData[k][j]}
 					data = 'per execution'+ (isChunk ? ' | deBG' : '')
-					notationExtra = '[per execution'+ (isChunk ? ' | deBG' : '') +']'
+					// we don't need to display the different hashes
+					notationExtra = '['+ hash0 +', '+ hash +']'
+					hash = data
 					let isRFP = check(oData[k][1])
 					if (isRFP) {
 						notation = isSingleTest ? rfp_green : silent_rfp_green
@@ -846,9 +852,10 @@ const get_canvas_fixed = (sizeW, sizeH, source = '') => new Promise(resolve => {
 					addBoth(9, metric, hash,'', notation, data)
 				} else {
 					addDisplay(9, metric, hash,'', notation)
-					oCanvasInfo.summary[summarymetric][k] = {'health': notation, 'result': ('' == data ? hash : data)}
+					// we always return data: if non-tampered it's the hash
+					oCanvasInfo.summary[summarymetric][k] = {'health': notation, 'result': data}
 				}
-				oRaw[k +'_match'] = isPersistent ? hash : data
+				oRaw[k +'_match'] = isPersistent ? hash0 : data // use hash0 as it hasn't been changed
 			}
 		}
 		return resolve(oRaw)
@@ -1030,7 +1037,14 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 				// persistent or per execution || no errors so we must have two results
 					// tidy oRaw as we go since we've hashed results
 				let hash0 = mini(oData[k][0])
-				hash = mini(oData[k][1]) // always display a hash, make it the last one read
+				hash = mini(oData[k][1]) // when using a hash, make it the last one read
+				//hash = mini(hash) // test per execution
+				//hash = mini(hash); hash0 = hash // test nonRFP persistent
+				/* test persistent but different each method: we still sum as persistent: consistency catches hash diffs
+				let rndstr = rnd_string()
+				hash0 = mini(rndstr)
+				hash = hash0
+				//*/
 				let isPersistent = hash0 == hash
 
 				// proxy lies check: only used as a strict check on RFP
@@ -1041,30 +1055,31 @@ const get_canvas_ispoint = (sizeW, sizeH, source ='') => new Promise(resolve => 
 				oCanvasInfo.proxycheck[prop].push(k)
 
 				let lookup = k.includes('Path') ? 'path' : 'stroke'
-				// only set notationExtra if tampered with
+				let isTrustworthy = false
 				if (isPersistent) {
 					oRaw[k] = oData[k][0]
+					notationExtra = ' ['+ hash +']'
 					if (oKnown[lookup].includes(hash)) {
+						isTrustworthy = true
 						data = 'trustworthy'
 					} else {
-						notationExtra = ' [persistent]'
 						if ('93bd94c5' == hash && !isProxy) {notation = silent_rfp_green} // persistent, all zeroes + no proxy lies
+						data = 'persistent'
 					}
 				} else {
 					oRaw[k] = {}
 					for (const j of Object.keys(oData[k])) {oRaw[k]['test' + j] = oData[k][j]}
-					notationExtra = ' [per execution]'
+					// we don't need to display the different hashes, but lets do it for collapsed rows
+					notationExtra = '['+ hash0 +', '+ hash +']'
+					data = 'per execution'
 				}
-				// notationExtra is only set if tampered with
-				if (notationExtra.length) {
-					data = isPersistent ? 'persistent' : 'per execution'
-					if (isGecko && silent_rfp_green == notation) {data += ' | RFP'}
-					addDisplay(9, metric +'_note', s99 + notationExtra + sc)
-				}
+				hash = data // before we add extra info
+				if (isGecko && silent_rfp_green == notation) {data += ' | RFP'}
+				addDisplay(9, metric +'_note', s99 + notationExtra + sc)
 				addDisplay(9, metric, hash,'', notation)
-				oCanvasInfo.summary[summarymetric][k] = {'health': notation, 'result': ('' == data ? hash : data)}
-				// if tampered with we don't want the hash: use notationExtra.length
-				oRaw[k +'_match'] = notationExtra.length ? data : hash
+				oCanvasInfo.summary[summarymetric][k] = {'health': notation, 'result': (isTrustworthy ? hash : data)}
+				// if RFP tampered with we don't want the hash
+				oRaw[k +'_match'] = isPersistent && !data.includes('RFP') ? hash0 : data // use hash0 as it hasn't been changed
 			}
 		}
 		return resolve(oRaw)
@@ -1352,8 +1367,17 @@ const get_canvas_random = (sizeW, sizeH, source ='') => new Promise(resolve => {
 				// persistent or per execution || no errors so we muct have two results
 					// tidy oRaw as we go since we've hashed results
 				let hash0 = mini(oData[k][0])
-				hash = mini(oData[k][1]) // always display a hash, make it the last one read
+				hash = mini(oData[k][1]) // when using a hash, make it the last one read
 				let oCheck = check_canvas_info(k, 1, hash) // use the last result to be consistent
+				/* test persistent but different each method: we still sum as persistent: consistency catches hash diffs
+				let rndstr = rnd_string()
+				oCheck = {fp: 'rgb | test1', 'notation': '[test1]', 'rfp': false}
+				if (k.includes('_iframe')) {
+					hash0 = mini(rndstr)
+					hash = hash0
+					oCheck = {fp: 'rgb | test2', 'notation': '[test2]', 'rfp': false}
+				}
+				//*/
 				let isPersistent = hash0 == hash
 
 				// proxy lies check: only used as a strict check on RFP getImageData
@@ -1364,26 +1388,32 @@ const get_canvas_random = (sizeW, sizeH, source ='') => new Promise(resolve => {
 				if (undefined == oCanvasInfo.proxycheck[prop]) {oCanvasInfo.proxycheck[prop] = []}
 				oCanvasInfo.proxycheck[prop].push(k)
 
+				let isTrustworthy = false
+				notationExtra = isPersistent ? '['+ hash +']' : ''
 				if ('skip' == oCheck) {
+					isTrustworthy = true
 					data = 'trustworthy' // the test is random, return a stable FP
+					hash = data
 					oRaw[k] = oData[k][0]
 				} else {
 					// we have tampering
 					let isRFP = oCheck.rfp // used on getImageData
 					if (isPersistent) {
 						oRaw[k] = oData[k][0]
-						notationExtra = ' [persistent]'
+						data = 'persistent'
+						//notationExtra = ' [persistent]'
 					} else {
+						data = 'per execution'
 						oRaw[k] = {}
 						for (const j of Object.keys(oData[k])) {oRaw[k]['test' + j] = oData[k][j]}
-						notationExtra = ' [per execution]'
+						//notationExtra = ' [per execution]'
 						if (isGetImage) {
 							if (isRFP && !isProxy) { // getImageData meets rfp stats, no lies
 								notation = (isSingleTest ? rfp_green : silent_rfp_green)
 							}
 						}
 					}
-					data = isPersistent ? 'persistent' : 'per execution'
+					hash = data // before we append extra info
 					notationExtra += ' '+ oCheck.notation
 					let notationCheck = (isSingleTest ? rfp_green : silent_rfp_green)
 					if (isGetImage && isGecko && notationCheck == notation) {
@@ -1392,15 +1422,15 @@ const get_canvas_random = (sizeW, sizeH, source ='') => new Promise(resolve => {
 					} else {
 						data += ' | '+ oCheck.fp
 					}
-					addDisplay(9, metric +'_note', s99 + notationExtra + sc)
 				}
+				addDisplay(9, metric +'_note', s99 + notationExtra + sc)	
 				if (isSingleTest) {
 					addBoth(9, metric, hash,'', notation, data)
 				} else {
 					addDisplay(9, metric, hash,'', notation)
-					oCanvasInfo.summary[summarymetric][k] = {'health': notation, 'result': ('' == data ? hash : data)}
+					oCanvasInfo.summary[summarymetric][k] = {'health': notation, 'result': (isTrustworthy ? hash : data)}
 				}
-				oRaw[k +'_match'] = isPersistent ? hash : data
+				oRaw[k +'_match'] = isPersistent ? hash0 : data // use hash0 as it hasn't been changed
 			}
 		}
 		return resolve(oRaw)
@@ -1558,6 +1588,7 @@ const outputCanvas = () => new Promise(resolve => {
 				}
 			}
 		})
+		//console.log(tmpmatch)
 		// data
 		let dataobj = {}
 		for (const k of Object.keys(newobj).sort()) {dataobj[k] = newobj[k]} // sort into final obj
@@ -1588,6 +1619,7 @@ const outputCanvas = () => new Promise(resolve => {
 			let strCount = countSuccess +'/'+ countTotal
 			notation = (countSuccess == countTotal ? sg : sb) +'['+ strCount +"<span class='health'></span>"
 
+			let aFixed = ['convertToBlob','toBlob','toDataURL']
 			if (1 == setRes.size) {
 				// strip RFP/FPP from summary display
 				let display = value.replace(' | FPP', '')
@@ -1600,6 +1632,11 @@ const outputCanvas = () => new Promise(resolve => {
 					notation += (value.includes('FPP') ? ' FPP' : ' RFP') +']'+ sc
 				} else {
 					notation += ' RFP]'+ sc
+				}
+				// for fixed tests we display trustworthy not the hash
+				if (aFixed.includes(k)) {
+					// if it's not persistent or per execution then it's trustworthy
+					if ('per' !== value.slice(0,3)) {display = 'trustworthy'}
 				}
 				addBoth(9, metric, display,'', notation, value)
 			} else {
@@ -1614,6 +1651,8 @@ const outputCanvas = () => new Promise(resolve => {
 			// trustworthy and per execution items contain all the entropy we need but
 			// persistent tampered items lack FP info to draw this distinction
 			// and besides, it's a good health check
+		// this also captures different persistent hashes: e.g. non-mixed summary|FP might say
+			// 'persistent | rgb etc' but consistency will show multiple hashes
 		// in order: error, hash0, hash1, n/a | hash0, hash1 in order of first array item
 		for (const h of Object.keys(tmpmatch)) { // each hash
 			tmpmatch[h].sort() // sort array
@@ -1662,3 +1701,4 @@ const outputCanvas = () => new Promise(resolve => {
 })
 
 countJS(9)
+
