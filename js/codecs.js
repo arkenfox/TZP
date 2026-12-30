@@ -549,12 +549,13 @@ function get_image_support(METRIC) {
 	aTypes.sort()
 	let data = [], counter = 0, max = aTypes.length
 	function exit() {
+		if (runSL) {data = []}
 		if (data.length) {
 			let isLies = data.includes(rnd)
 			addBoth(13, METRIC, mini(data), addButton(13, METRIC, data.length +'/'+ max),'', data, isLies)
 			return
 		} else {
-			addBoth(13, METRIC, 'none')
+			addBoth(13, METRIC, 'none','','','', true)
 			return
 		}
 	}
