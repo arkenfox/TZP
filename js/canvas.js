@@ -1427,6 +1427,11 @@ const get_canvas_random = (sizeW, sizeH, source ='') => new Promise(resolve => {
 				}
 				addDisplay(9, metric +'_note', s99 + notationExtra + sc)	
 				if (isSingleTest) {
+					// solids are fine unprotected, they leak nothing: FF doesn't protect copyTo/getImageData period
+					// but the least we can do is FPPFallback (i.e exclude BB) the solids to an ok health
+					if (isFPPFallback && 'trustworthy' == data) {
+						notation = sgtick+'no protection needed]'+sc
+					}
 					addBoth(9, metric, hash,'', notation, data)
 				} else {
 					addDisplay(9, metric, hash,'', notation)
