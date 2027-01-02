@@ -613,11 +613,11 @@ const get_scr_measure = (isElementFS) => new Promise(resolve => {
 			// https://en.wikipedia.org/wiki/Display_aspect_ratio
 				// we can easily cover 95%+ of desktop, the last 5% is a long tail. The data itself is redundant
 			// notes: 2560 x 1440 | system scaling = 100 | FF's default zoom levels 20% - 500%
-				// 3+ digits: all four methods vary at zome zoom levels | 4 digits too much variance
+				// 3+ digits: all four methods vary at some zoom levels | 4 digits too much variance
 				// 2 digits: stable but allows too much leeway: e.g -11 to +3 pixels for 2560
 			// 3 digits: leeway -1 to +1 pixels for 2560 (floor: allowing 1.777 or 1.778)
 			// so display 5 digits but check with 3 digits
-		/* temp: checking zoom levels: using inner winidow
+		/* temp: checking zoom levels: using inner window
 		let oAspect = {
 			'ceil': Math.ceil((innerw/innerh) * 1000)/1000,
 			'floor': Math.floor((innerw/innerh) * 1000)/1000,
@@ -627,8 +627,6 @@ const get_scr_measure = (isElementFS) => new Promise(resolve => {
 		}
 		console.log(oAspect)
 		//*/
-		notation = ''
-		//*
 		notation = isDesktop ? red_benign : ''
 		sDetail[isScope].lookup['screen_aspect_ratio'] = aspect
 		if (isDesktop && 'NaN' !== aspect) {
@@ -644,7 +642,6 @@ const get_scr_measure = (isElementFS) => new Promise(resolve => {
 			]
 			if (aGood.includes(ar)) {notation = green_benign}
 		}
-		//*/
 		addDisplay(1, 'screen_aspect_ratio', aspect,'', notation)
 
 		/* ToDo: update oData/oDisplay/oSummary with lies
@@ -2097,11 +2094,11 @@ const outputFD = () => new Promise(resolve => {
 		// sometimes my windows chrome on reruns returns 127 instead of 255
 	let value; m = 'infinity'
 	try {
-  	const f = new Float32Array([Infinity - Infinity])
-  	value = new Uint8Array(f.buffer)[3]
-  } catch(e) {
+		const f = new Float32Array([Infinity - Infinity])
+		value = new Uint8Array(f.buffer)[3]
+	} catch(e) {
 		log_error(3, METRIC +'_'+ m, e); value = zErr
-  }
+	}
 	addDisplay(3, METRIC +'_'+ m, value)
 	oArch[m] = value
 
@@ -2197,7 +2194,7 @@ const outputFD = () => new Promise(resolve => {
 			// generally we're not interested in returning names of forks etc, but
 			// we can/do distinguish some (e.g. Brave) or the engine needs proper case
 		let isBrowser = isBrave ? 'Brave' : isEngine
-		isBrowser = 'servo' == isBrowser ? 'Servo' : isBrowser // proper case
+		if ('servo' == isBrowser) {isBrowser = 'Servo'} else if ('ladybird' == isBrowser) {isBrowser = 'Ladybird'} // proper case
 		addBoth(3, 'browser', isBrowser)
 		return resolve()
 	}
