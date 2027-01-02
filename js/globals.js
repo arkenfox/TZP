@@ -165,6 +165,7 @@ setNotationsBB()
 let isBlink = false,
 	isEngine = 'undefined',
 	isGecko = false,
+	isLadybird = false,
 	isServo = false,
 	isUndefined = false,
 	isWebkit = false
