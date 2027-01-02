@@ -417,6 +417,7 @@ function get_isArchString(METRIC) {
 		'blink': ['cc5986a4'], // RangeError: Invalid string length
 		'gecko': ['e06bd848'], // RangeError: repeat count must be less than infinity and not overflow maximum string size
 		'servo': ['e06bd848'], // servo same as gecko
+		'ladybird': ['46775284'], // RangeError: repeat count must not overflow
 	}
 	let oData = {}
 	try {
@@ -908,7 +909,7 @@ function get_isEngine(METRIC) {
 			ladybird: [],
 		}
 		// array engine matches, so subsequent results doesn't override prev
-		let aEngine = [], aAllowed = [], sumTrue
+		let aEngine = [], aAllowed = [], sumTrue, oPartial = {}
 		for (const k of Object.keys(oEngines).sort()) {
 			aAllowed.push(k)
 			let len = oEngines[k].length
@@ -918,7 +919,9 @@ function get_isEngine(METRIC) {
 					sumTrue = sum
 					aEngine.push(k)
 				}
-				aCounts.push(k.slice(0,1) +':'+ sum +'/'+ len)
+				aCounts.push('<span class="good">'+ k.slice(0,1).toUpperCase() +':</span> '+ sum +'/'+ len)
+				// record partial matches
+				if (sum > 0 && sum !== len) {oPartial[k] = sum +'/'+ len}
 			}
 		}
 		aAllowed.sort()
@@ -931,42 +934,63 @@ function get_isEngine(METRIC) {
 		if (aEngine.length == 1) {
 			isEngine = aEngine[0] // valid one result
 		}
-		// servo
-			// easiest way to check for servo is it's not isGecko but has a lot of moz css properties
-		if ('undefined' == isEngine) {
-			try {
-				// get all properties
-				let cssStyleDeclaration = ((new DOMParser).parseFromString('', 'text/html')).body.style
-				let prototype = Object.getPrototypeOf(cssStyleDeclaration)
-				let	aKeys = Object.getOwnPropertyNames(prototype)
-				// last checked Sept 2026 servo had 24 camelcase moz items
-				let aMoz = ['MozAnimation','MozAnimationDelay','MozAnimationDirection','MozAnimationDuration',
-					'MozAnimationFillMode','MozAnimationIterationCount','MozAnimationName','MozAnimationPlayState',
-					'MozAnimationTimingFunction','MozBackfaceVisibility','MozBorderImage','MozBoxSizing',
-					'MozFontFeatureSettings','MozFontLanguageOverride','MozPerspective','MozPerspectiveOrigin',
-					'MozTransform','MozTransformOrigin','MozTransformStyle','MozTransition','MozTransitionDelay',
-					'MozTransitionDuration','MozTransitionProperty','MozTransitionTimingFunction'
-				]
-				let aMozFound = aKeys.filter(x => aMoz.includes(x))
-				aCounts.push('s:'+ aMozFound.length +'/'+ aMoz.length)
-				if (aMozFound.length/aMoz.length > 0.5) {
-					isServo = true
-					isEngine = 'servo'
-				}
-			} catch(e) {}
-		}
-		// ladybird 2026.53 Dec 2026 windows
-		if ('undefined' == isEngine) {
-			// so far: undefined | b:0/5 e:0/7 s:0/24 w:0/5
-			try {
+		// servo: easiest way to check for servo is it's not isGecko but has a lot of moz css properties
+		try {
+			// get all properties
+			let cssStyleDeclaration = ((new DOMParser).parseFromString('', 'text/html')).body.style
+			let prototype = Object.getPrototypeOf(cssStyleDeclaration)
+			let	aKeys = Object.getOwnPropertyNames(prototype)
+			// last checked Sept 2026 servo had 24 camelcase moz items
+			let aMoz = ['MozAnimation','MozAnimationDelay','MozAnimationDirection','MozAnimationDuration',
+				'MozAnimationFillMode','MozAnimationIterationCount','MozAnimationName','MozAnimationPlayState',
+				'MozAnimationTimingFunction','MozBackfaceVisibility','MozBorderImage','MozBoxSizing',
+				'MozFontFeatureSettings','MozFontLanguageOverride','MozPerspective','MozPerspectiveOrigin',
+				'MozTransform','MozTransformOrigin','MozTransformStyle','MozTransition','MozTransitionDelay',
+				'MozTransitionDuration','MozTransitionProperty','MozTransitionTimingFunction'
+			]
+			let sum = aKeys.filter(x => aMoz.includes(x)).length, len = aMoz.length
+			aCounts.push('<span class="good">S:</span> '+ sum +'/'+ len)
+			if ('undefined' == isEngine) {
+				if (sum/len > 0.5) {isServo = true; isEngine = 'servo'}
+			}
+			// record partial matches
+			if (sum > 0 && sum !== len) {oPartial['servo'] = sum +'/'+ len}
+		} catch(e) {}
+		// ladybird 2026.53 Dec 2026 windows | gecko: 0/9 | b: 0/5 e: 0/7 s: 0/24 w: 0/5
+			// easiest way here is to check for distinct errors
+		try {
+			let aErrorTests = [
+				['alert(")', 'Unterminated string literal (line: 2, column: 7)'],
+				['const a;a.b', 'Missing initializer in declaration (line: 2, column: 8)'],
+				['const a=1; const a=2;', 'Identifier \'a\' already declared (line: 2, column: 18)'],
+				['BigInt(1e308)+1', 'Cannot use addition operator with BigInt and other type'],
+				['BigInt(1e309)', 'Cannot convert non-integral number to BigInt'],
+				['null.a', 'Cannot access property "a" on null object'],
+				['(1).toString(1000)', 'Radix must be an integer no less than 2, and no greater than 36'],
+				['[...undefined].length', 'ToObject on null or undefined'],
+			]
+			let sum = 0, len = aErrorTests.length
+			for (let i = 0; i < len; i++) {
+				try {new Function(aErrorTests[i][0])()} catch (err) {if (err.message == aErrorTests[i][1]) {sum++}}
+			}
+			aCounts.push('<span class="good">L:</span> '+ sum +'/'+ len)
+			if ('undefined' == isEngine) {
+				if (sum/len > 0.5) {isLadybird = true; isEngine = 'ladybird'}
+			}
+			// record partial matches
+			if (sum > 0 && sum !== len) {oPartial['ladybird'] = sum +'/'+ len}
+		} catch(e) {}
 
-			} catch(e) {}
-		}
 		// set isUndefined else check minimum
 		if ('undefined' == isEngine) {
 			isUndefined = true
 			if (isAllowUndefined) {isEngineBlocked = false}
 		} else {
+			// if engine is defined, alert if partial matches
+			if (Object.keys(oPartial).length) {
+				log_alert(SECTG, METRIC +'_partial_matches', oPartial, isScope, true)
+			}
+
 			// approved engine detected, if not enforcing min, disable block
 			isEngineBlocked = isAllowKnownMin
 			// if enforcing min, check
@@ -1869,6 +1893,7 @@ function get_isDomRect() {
 		// notes
 			// servo seems stable (different results to gecko), but not all four methods match
 			// blink is unstable, changes with zoom
+			// ladybird: seems stable (different results to gecko)
 		aDomRect = [true, true, true, true]
 	}
 
@@ -1879,7 +1904,8 @@ function get_isDomRect() {
 	//aDomRect = [false, false, false, true] // 3
 	isDomRect = aDomRect.indexOf(true)
 	//console.log(isDomRect, aDomRect)
-	log_perf(SECTP, 'isDomRect', t0,'', aDomRect.join(', '))
+
+	if (isGecko) {log_perf(SECTP, 'isDomRect', t0,'', aDomRect.join(', '))}
 	return
 }
 
@@ -3583,6 +3609,7 @@ function run_immediate() {
 	zErrShort = rnd_string()
 	gData['perf'].push([1, 'IMMEDIATE', t00])
 	isFile = 'file:' == location.protocol
+
 	Promise.all([
 		get_isGecko('isGecko') // calls get_isIonJIT
 	]).then(function(){
