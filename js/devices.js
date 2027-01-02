@@ -101,7 +101,7 @@ function get_device_integer(METRIC, proxyCheck) {
 
 function get_device_memory(METRIC) {
 	// https://developer.mozilla.org/en-US/docs/Web/API/Navigator/deviceMemory
-	// blink only
+	// blink + ladybird only
 
 	let value, data =''
 	try {
@@ -111,7 +111,7 @@ function get_device_memory(METRIC) {
 		if ('undefined' == typeCheck) {
 			// any engine e.g. disabled by fork or due to sandboxing etc
 			value = typeCheck
-		} else if (!isBlink && !isUndefined) {
+		} else if (!isBlink && !isLadybird && !isUndefined) {
 			// non-blink known engine
 			throw zErrInvalid +'expected undefined: got '+ typeCheck
 		} else {
@@ -415,6 +415,7 @@ const get_permissions = (METRIC) => new Promise(resolve => {
 	// https://developer.mozilla.org/en-US/docs/Web/API/Permissions_API#permission-aware_apis
 	// https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Permissions-Policy#directives
 	let tmpData = {}, data = {}, count = 0, state
+	let isNotification // Notification.permission
 	let aList = [
 		// ToDo: see 1536382#c5 where do deviceorientation/devicemotion fit in here
 		'accelerometer','accessibility-events','ambient-light-sensor',
@@ -439,6 +440,7 @@ const get_permissions = (METRIC) => new Promise(resolve => {
 	for (let i=0; i < aList.length; i++) {
 		let k = aList[i], key = k
 		function accrue(k, value) {
+			if ('notifications' == k) {isNotification = value}
 			count++
 			if (undefined ==tmpData[value]) {tmpData[value] = [k]} else {tmpData[value].push(k)}
 			if (count == (aList.length)) {exit()}
@@ -490,12 +492,36 @@ const get_permissions = (METRIC) => new Promise(resolve => {
 		}
 	}
 	function exit() {
+		// FF22+: Notification.permission should match notifications
+		// note: this seems to return granted on file schema
+		let value, k = 'notification'
+		try {
+			value = window.Notification.permission
+			let typeCheck = typeFn(value)
+			if ('string' !== typeCheck) {throw zErrType + typeCheck}
+		} catch(e) {
+			value = zErr
+			log_error(7, METRIC +'_'+ k, e)
+		}
+		// add
+		if (undefined == tmpData[value]) {tmpData[value] = []}
+		tmpData[value].push(k)
+		// check match | default = prompt, granted, denied, error | throw a health failure if mismatched
+		let expected = 'prompt' == isNotification ? 'default' : isNotification
+		if (expected !== value) {
+			let m = METRIC +'_notification_match'
+			sDetail[isScope][m] = {'permission': value, 'query': isNotification}
+			sDetail[isScope].lookup[m] = 'permission: '+ value +' | query: '+ isNotification
+			addDisplay(7, m,'','', addButton('bad', m, "<span class='health'>"+ cross +" match</span>"))
+		}
+
+
 		// sort object: sort arrays so permission delays don't create disorder
 		for (const k of Object.keys(tmpData).sort()) {data[k] = tmpData[k].sort()}
 		let hash = mini(data)
 		// 2033733: FF153+ network.lna.blocking desktop LNA enabled (local-network/loopback-network)
 			// TBA16.0.11a tor-browser#44155: enable LNA on Android as defense-in-depth (so therefore it matches desktop)
-		let aGood = ['6e5aa362'] // isDesktop/isBB
+		let aGood = ['97943d9e'] // isDesktop/isBB
 		// 1971290: android meta tracking | 2015496: FF149+ nightly | to be rolled out via nimbus
 		if (!isDesktop && !isBB) {aGood.push('2afe1864')} // non BB droid allow both
 		let notation = aGood.includes(hash) ? default_green : default_red
@@ -920,9 +946,10 @@ const outputDevices = () => new Promise(resolve => {
 		get_device_integer('hardwareConcurrency','Navigator.'),
 		get_permissions('permissions'),
 		get_permissions_policy('permissionsPolicy'),
+		// blink + ladybird
+		get_device_memory('deviceMemory'),
 		// blink (or undefined engine) only
 		get_battery('battery'),
-		get_device_memory('deviceMemory'),
 		get_device_posture('devicePosture'),
 		get_keyboard('keyboard'),
 		get_memory('memory'),
