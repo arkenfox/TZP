@@ -461,6 +461,8 @@ const get_eme = (METRIC) => new Promise(resolve => {
 				aCheck.push('NotSupportedError: Key system is unsupported') // default unsupported
 			} else if (isBlink) {
 				aCheck.push('NotSupportedError: Unsupported keySystem or supportedConfigurations.')
+			} else if (isLadybird) {
+				aCheck.push('NotSupportedError: Unsupported key system')
 			}
 			// errors: item names are unique, we don't need the key
 			if (aCheck.includes(e+'')) {value = false
