@@ -500,13 +500,13 @@ const get_permissions = (METRIC) => new Promise(resolve => {
 			let typeCheck = typeFn(value)
 			if ('string' !== typeCheck) {throw zErrType + typeCheck}
 		} catch(e) {
-			value = zErr
+			value = e.name.toLowerCase()
 			log_error(7, METRIC +'_'+ k, e)
 		}
 		// add
 		if (undefined == tmpData[value]) {tmpData[value] = []}
 		tmpData[value].push(k)
-		// check match | default = prompt, granted, denied, error | throw a health failure if mismatched
+		// check match | default = prompt, granted, denied, e.name.toLowerCase() | throw a health failure if mismatched
 		let expected = 'prompt' == isNotification ? 'default' : isNotification
 		if (expected !== value) {
 			let m = METRIC +'_notification_match'
@@ -514,8 +514,6 @@ const get_permissions = (METRIC) => new Promise(resolve => {
 			sDetail[isScope].lookup[m] = 'permission: '+ value +' | query: '+ isNotification
 			addDisplay(7, m,'','', addButton('bad', m, "<span class='health'>"+ cross +" match</span>"))
 		}
-
-
 		// sort object: sort arrays so permission delays don't create disorder
 		for (const k of Object.keys(tmpData).sort()) {data[k] = tmpData[k].sort()}
 		let hash = mini(data)
