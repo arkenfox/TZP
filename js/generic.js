@@ -364,7 +364,7 @@ const promiseRaceFulfilled = async ({
 
 function get_isArchArray(METRIC) {
 	// note: servo doesn't do 32bit builds
-	if (!isGecko) {return}
+	if (!isGecko && !isLadybird) {return}
 	// ToDo: gecko array is browser bitness | open this up to all engines | need some 32bit browsers + 32bit platforms
 
 	// on gecko at least, this value is limited by the browser bitness
@@ -1632,16 +1632,30 @@ const get_isXML = () => new Promise(resolve => {
 		let isMethod = isGecko ? 'gecko' : 'other'
 		// determine method for non-gecko engines
 		if (!isGecko) {
-			// e.g. servo fails in both
-				//'gecko': can't access property "firstChild", target is undefined
-				//'other': can't access property "innerText", target is undefined
+			// e.g. servo|ladybird fail in both
+			let testother, testgecko
+			let testdoc = parser.parseFromString('a', 'application/xml')
+			let testtarget = testdoc.getElementsByTagName('parsererror')[0]
+			try {testother = typeFn(testtarget.innerText)} catch(e) {testother = zErr}
 			try {
-				let testdoc = parser.parseFromString('a', 'application/xml')
-				let testtarget = testdoc.getElementsByTagName('parsererror')[0]
-				let teststr = testtarget.innerText
+				testgecko = typeFn(testtarget.firstChild)
+				if ('empty object' == testgecko) {
+					testgecko = typeFn(testtarget.firstChild.textContent)
+					if ('string' == testgecko && 'string' !== testother) {isMethod = 'gecko'}
+				}
 			} catch(e) {
-				// failed 'other' method, so use 'gecko' method
-				isMethod = 'gecko'
+				testgecko = zErr
+			}
+			// we start as other and only set method to gecko if it should work
+				// therefore it it stays on other but isn't a string then nothing will work
+			let isContinue = false
+			if ('other' == isMethod && 'string' == testother) {isContinue = true}
+			if (!isContinue) {
+				// no need to record specific not supported | we already know the engine, just return n/a
+				// servo = two identical errors | ladybird = undefined | null
+				//isXML = testother +' | '+ testgecko
+				isXML = zNA
+				return resolve()
 			}
 		}
 
@@ -1650,10 +1664,10 @@ const get_isXML = () => new Promise(resolve => {
 			let target = doc.getElementsByTagName('parsererror')[0]
 			//if ('n02' == k && !isGecko) {console.log(doc.getElementsByTagName('parsererror')[0])} //debug
 
-			let str, value, parts
+			let str, value, parts, typeCheck
 			if ('gecko' == isMethod) {str = target.firstChild.textContent} else {str = target.innerText}
 			if (runST) {str =''}
-			let typeCheck = typeFn(str)
+			typeCheck = typeFn(str)
 			if ('string' !== typeCheck) {throw zErrType + typeCheck}
 
 			if ('gecko' == isMethod) {
